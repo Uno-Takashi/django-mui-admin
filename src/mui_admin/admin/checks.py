@@ -6,6 +6,8 @@ from typing import Any
 from django.contrib.admin.checks import ModelAdminChecks
 from django.core import checks
 
+from ..adapters.icons import exists
+from ..checks import unknown_icon
 from ..domain.actions import action_names
 from ..domain.conditions import condition_fields, parse_condition
 from ..domain.errors import ConditionError
@@ -56,6 +58,7 @@ class MuiModelAdminChecks(ModelAdminChecks):
         for option in _ACTION_OPTIONS:
             for name in action_names(getattr(admin_obj, option)):
                 yield from self._check_action(admin_obj, option, name)
+            yield from self._check_icons(admin_obj, option)
         yield from self._check_addresses(admin_obj, "actions_list")
         yield from self._check_addresses(admin_obj, "actions_row", "actions_detail")
 
@@ -71,6 +74,14 @@ class MuiModelAdminChecks(ModelAdminChecks):
                     obj=type(admin_obj),
                     id="mui_admin.E015",
                 )
+
+    def _check_icons(self, admin_obj: Any, option: str) -> Iterator[checks.CheckMessage]:
+        declared = getattr(admin_obj, option) or ()
+        icons = {entry.get("icon") for entry in declared if not isinstance(entry, str)}
+        icons |= {getattr(getattr(admin_obj, name, None), "icon", None) for name in action_names(declared)}
+        for icon in sorted(filter(None, icons)):
+            if not exists(icon):
+                yield unknown_icon(icon, repr(option), type(admin_obj))
 
     def _check_action(self, admin_obj: Any, option: str, name: str) -> Iterator[checks.CheckMessage]:
         method = getattr(admin_obj, name, None)

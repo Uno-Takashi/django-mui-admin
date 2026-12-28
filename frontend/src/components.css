@@ -232,7 +232,7 @@
   &[data-size="md"] {
     block-size: 1.5rem;
   }
-  &[data-size="sm"] {
+  &:is([data-size="sm"], [data-size="small"]) {
     block-size: 1rem;
   }
   > li {

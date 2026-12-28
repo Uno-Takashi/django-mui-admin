@@ -64,6 +64,14 @@ def test_one_picture_for_both_modes(admin, configure):
     assert '<span class="brand-icon" data-image><img src="/icon.svg" alt=""></span>' in html
 
 
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_a_picture_for_one_mode_stands_for_both(admin, configure, mode):
+    configure(SITE_LOGO={mode: "/logo.svg"})
+    page = text(admin.get("/admin/"))
+    assert page.count('src="/logo.svg"') == 1
+    assert 'class="brand-logo"' in page
+
+
 def test_environment_without_a_colour(admin, configure):
     configure(ENVIRONMENT="Production")
     assert 'class="chip" id="environment">Production</span>' in text(admin.get("/admin/"))

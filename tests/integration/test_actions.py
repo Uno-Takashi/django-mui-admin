@@ -306,6 +306,16 @@ def test_confirmation_without_fields(admin, order):
     assert order.status == Order.Status.CANCELLED
 
 
+def test_an_empty_dialog_still_asks(admin, order, monkeypatch):
+    model_admin = django_admin.site._registry[Order]
+    monkeypatch.setattr(type(model_admin).cancel, "dialog", {})
+    url = f"{ORDERS}{order.pk}/cancel/"
+    assert f'href="{url}" data-action-dialog' in text(admin.get(ORDERS + f"{order.pk}/change/"))
+    assert "<h2" in text(admin.get(url, headers=FORM))
+    order.refresh_from_db()
+    assert order.status == Order.Status.NEW
+
+
 def test_dialog_with_a_file(admin):
     url = f"{ORDERS}import_orders/"
     assert 'enctype="multipart/form-data"' in text(admin.get(url, headers=FORM))
@@ -400,6 +410,21 @@ def test_an_address_of_django_cannot_be_taken(option, url_path, taken):
 
     errors = own_admin(**{option: ["own"]}, own=own).check()
     assert [error.id for error in errors] == (["mui_admin.E011"] if taken else [])
+
+
+def test_unknown_icons_of_actions():
+    @action(icon="does_not_exist")
+    def one(self, request):
+        pass
+
+    @action(icon="check")
+    def two(self, request):
+        pass
+
+    menu = {"title": "More", "icon": "nope", "items": ["two"]}
+    messages = own_admin(actions_list=["one", menu], one=one, two=two).check()
+    assert [message.id for message in messages] == ["mui_admin.W002"] * 2
+    assert ["does_not_exist" in messages[0].msg, "nope" in messages[1].msg] == [True, True]
 
 
 @pytest.mark.parametrize(

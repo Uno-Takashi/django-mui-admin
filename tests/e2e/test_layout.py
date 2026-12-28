@@ -104,3 +104,60 @@ def test_fields_with_a_frame_around_them_show_errors(goto):
     page.locator("input[name=_save]").last.click()
     expect(page.locator(".errornote")).to_be_visible()
     assert style(page.locator("select[name=author] + .select2 .select2-selection"), "borderTopColor") == red
+
+
+BASE_SITE = """{% extends "admin/base.html" %}
+{% block branding %}
+<div id="site-name"><a href="{% url 'admin:index' %}">Polls Administration</a></div>
+{% if user.is_anonymous %}{% include "admin/color_theme_toggle.html" %}{% endif %}
+{% endblock %}
+{% block nav-global %}<a href="/help/">Help</a>{% endblock %}"""
+
+
+@pytest.fixture
+def base_site(settings, tmp_path):
+    """The template from the tutorial of Django."""
+    (tmp_path / "admin").mkdir()
+    (tmp_path / "admin/base_site.html").write_text(BASE_SITE)
+    settings.TEMPLATES = [
+        {**options, "DIRS": [tmp_path, *options["DIRS"]], "APP_DIRS": True} for options in settings.TEMPLATES
+    ]
+
+
+def test_a_header_from_the_guide_of_django(base_site, goto, live_server):
+    page = goto()
+    header = style(page.locator("#header"), "color")
+    for name in ("Polls Administration", "Help"):
+        assert style(page.get_by_role("link", name=name), "color") == header
+    page.context.clear_cookies()
+    page.goto(f"{live_server.url}/admin/login/")
+    expect(page.locator(".theme-menu")).to_have_count(1)
+    page.get_by_role("button", name="Colour scheme").click()
+    expect(page.get_by_role("menuitem", name="Dark")).to_be_visible()
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+def test_a_related_object_can_be_read_in_a_table(goto, library, monkeypatch, width):
+    class Books(django_admin.TabularInline):
+        model = Book
+        fk_name = "author"
+        fields = ["translator", "price", "published", "format"]
+
+    monkeypatch.setattr(django_admin.site._registry[Author], "inlines", [Books])
+    page = goto("library/author/")
+    page.set_viewport_size({"width": width, "height": 800})
+    page.goto(page.url + f"{library.author_id}/change/")
+    assert page.locator(".tabular select[name$=translator]").first.bounding_box()["width"] >= 100
+
+
+def test_the_titles_of_rows_do_not_touch_the_edge(goto, library):
+    page = goto(f"library/book/{library.pk}/change/")
+    card = page.locator("#copies-group .card")
+    title = card.locator("tbody .original > p").first
+    heading = card.locator("h2").first
+    assert title.bounding_box()["x"] == pytest.approx(heading.bounding_box()["x"], abs=1)
+
+
+def test_a_long_heading_in_the_sidebar(goto):
+    heading = goto().locator("#nav-sidebar h3", has_text="Authentication and Authorization")
+    assert heading.bounding_box()["height"] <= 60

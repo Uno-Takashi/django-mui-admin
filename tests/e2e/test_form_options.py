@@ -10,6 +10,8 @@ from example.library.models import Book
 from example.shop.models import Customer, Order, Product
 from playwright.sync_api import expect
 
+from mui_admin.widgets import AdminColorInputWidget
+
 
 @pytest.fixture
 def order(library):
@@ -99,6 +101,48 @@ def test_conditions_with_every_kind_of_field(goto, library, monkeypatch, setting
     assert shown() == ["summary", "published"]
     page.locator("#id_signed").select_option("false")
     assert shown() == []
+
+
+TAGS = [(7, "Seven")]
+GENDERS = [("unknown", "Unknown"), ("male", "Male"), ("female", "Female")]
+
+
+class ManyFieldsForm(forms.ModelForm):
+    photo = forms.FileField(required=False, widget=forms.FileInput)
+    gender = forms.ChoiceField(choices=GENDERS, required=False)
+    tags = forms.MultipleChoiceField(choices=TAGS, required=False, widget=forms.CheckboxSelectMultiple)
+    main = forms.ChoiceField(choices=TAGS, required=False, widget=forms.RadioSelect)
+    agreed = forms.TypedChoiceField(choices=[("", "-"), (True, "Yes"), (False, "No")], required=False)
+    color = forms.CharField(required=False, widget=AdminColorInputWidget)
+
+
+@pytest.mark.parametrize(
+    ("condition", "act"),
+    [
+        ("photo", lambda page: page.locator("[name=photo]").set_input_files(__file__)),
+        ("gender == 'male'", lambda page: page.locator("[name=gender]").select_option("male")),
+        ("tags == 7", lambda page: page.locator("[name=tags]").check()),
+        ("main == 7", lambda page: page.locator("[name=main]").check()),
+        ("agreed == true", lambda page: page.locator("[name=agreed]").select_option("True")),
+        ("agreed == 'True'", lambda page: page.locator("[name=agreed]").select_option("True")),
+        ("agreed == false", lambda page: page.locator("[name=agreed]").select_option("False")),
+        ("color", lambda page: page.get_by_label("No colour").uncheck()),
+    ],
+)
+def test_conditions_with_unusual_fields(goto, library, monkeypatch, condition, act):
+    names = ["photo", "gender", "tags", "main", "agreed", "color"]
+    options = {
+        "conditional_fields": {"summary": condition},
+        "form": ManyFieldsForm,
+        "fieldsets": [(None, {"fields": ["title", "summary", *names]})],
+        "prepopulated_fields": {},
+    }
+    for name, value in options.items():
+        monkeypatch.setattr(django_admin.site._registry[Book], name, value, raising=False)
+    page = goto(f"library/book/{library.pk}/change/")
+    expect(page.locator("#id_summary")).to_be_hidden()
+    act(page)
+    expect(page.locator("#id_summary")).to_be_visible()
 
 
 def test_a_condition_with_date_and_time(goto, order, monkeypatch):

@@ -377,6 +377,16 @@ def test_the_largest_number_of_rows_counts_all_pages(admin, orders, customer_url
             assert len(formset.extra_forms) == more
 
 
+@pytest.mark.parametrize("number", [1, 2])
+@pytest.mark.parametrize("least", [2, 3])
+def test_the_least_number_of_rows_counts_all_pages(admin, order, order_url, option, number, least):
+    option(shop.OrderLineInline, per_page=2, min_num=least, validate_min=True)
+    url = f"{order_url}?lines-page={number}"
+    data = form_data(admin.get(url))
+    assert data["lines-TOTAL_FORMS"] == str(3 - number)
+    assert admin.post(url, data).status_code == 302
+
+
 def test_new_rows_go_behind_the_last_page(admin, order, order_url, option):
     option(shop.OrderLineInline, per_page=2)
     pen = Product.objects.create(name="Pen", sku="pen", price=1)

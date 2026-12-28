@@ -87,6 +87,18 @@ def test_tables_are_for_those_who_may_view_the_related_objects(sees):
         assert "<td>Lamp</td>" in sees("view_order", permission)
 
 
+def test_the_title_of_a_column_comes_from_its_method(admin, order, option):
+    class Items(TableSection):
+        related_name = "lines"
+        fields = ["line_total"]
+
+        def line_total(self, line):
+            return line.price * line.quantity
+
+    option(Order, list_sections=[Items])
+    assert '<th scope="col">Line total</th>' in text(admin.get(ORDERS))
+
+
 def test_the_admin_of_the_related_objects_decides(sees, option):
     class Payments(TableSection):
         verbose_name = "Paid so far"
@@ -257,6 +269,17 @@ def test_the_history_without_a_count(admin, order, option):
     assert 'href="?p=1" rel="prev"' in second
     assert 'rel="next"' not in second
     assert "9999999999" not in first + second
+
+
+def test_an_empty_page_of_the_history_leads_back(admin, order, option):
+    kind = ContentType.objects.get_for_model(Order)
+    user = get_user_model().objects.get()
+    entry = {"user": user, "content_type": kind, "object_id": order.pk, "object_repr": "x", "action_flag": 2}
+    LogEntry.objects.bulk_create(LogEntry(**entry) for _ in range(100))
+    option(Order, paginator=InfinitePaginator)
+    page = text(admin.get(f"{ORDERS}{order.pk}/history/?p=2"))
+    assert 'href="?p=1" rel="prev"' in page
+    assert "have a change history" not in page
 
 
 def test_an_autocomplete_without_a_count_comes_to_an_end(admin, order, option):

@@ -2,6 +2,7 @@ import pytest
 from django.apps import apps
 from django.contrib import admin
 from django.core import checks
+from django.urls import path
 
 from mui_admin.checks import check_installation, check_settings
 from mui_admin.sites import MuiAdminSite
@@ -68,6 +69,7 @@ def test_settings_are_checked(configure):
         ("COLORS", {"primry": "indigo"}),
         ("COLORS", {"primary": {"100": "#fff"}}),
         ("TOKENS", {"dark": {"primary.main": "red; }"}}),
+        ("TOKENS", {"lihgt": {"primary.main": "red"}}),
         ("BORDER_RADIUS", "8"),
     ],
 )
@@ -110,6 +112,28 @@ def test_the_setting_of_an_own_site_is_checked(settings):
     messages = check_settings(None)
     assert ids(messages) == ["mui_admin.W001", "mui_admin.E004"]
     assert all(message.msg.startswith("BACK_OFFICE") for message in messages), site
+
+
+def test_a_site_from_the_addresses_is_known(settings, monkeypatch):
+    class BackOffice(MuiAdminSite):
+        settings_name = "BACK_OFFICE"
+
+    made = []
+
+    class Addresses:
+        @property
+        def urlpatterns(self):
+            made.append(BackOffice(name="late"))
+            return [path("late/", made[0].urls)]
+
+    settings.BACK_OFFICE = {"THEME_ACCENT": "indgo"}
+    settings.ROOT_URLCONF = Addresses()
+    assert ids(check_settings(None)) == ["mui_admin.E004"]
+
+
+def test_faulty_addresses_are_left_to_django(settings):
+    settings.ROOT_URLCONF = "example.missing"
+    assert check_settings(None) == []
 
 
 def test_no_settings_are_fine():

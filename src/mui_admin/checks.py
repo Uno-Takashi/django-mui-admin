@@ -1,9 +1,11 @@
 from collections.abc import Iterator, Mapping
+from contextlib import suppress
 from typing import Any
 
 from django.apps import apps
 from django.conf import settings
 from django.core import checks
+from django.urls import get_resolver
 
 from .adapters.icons import exists
 from .adapters.settings import DEFAULTS, IGNORED, SETTINGS_NAME
@@ -42,6 +44,9 @@ def _settings_names() -> list[str]:
         return [SETTINGS_NAME]
     from django.contrib.admin.sites import all_sites
 
+    # A site may be made in the URLconf. Django itself reports what is wrong there.
+    with suppress(Exception):
+        _ = get_resolver().url_patterns
     own = {getattr(site, "settings_name", SETTINGS_NAME) for site in all_sites} - {SETTINGS_NAME}
     return [SETTINGS_NAME, *sorted(own)]
 
@@ -85,11 +90,16 @@ def _constant(value: Any) -> Any:
 def _check_icons(name: str, config: Mapping[str, Any]) -> Iterator[checks.CheckMessage]:
     for icon in sorted(_icon_names(config)):
         if not exists(icon):
-            yield checks.Warning(
-                f"The icon {icon!r} in {name} is unknown; a circle is shown instead.",
-                hint="Use a name from https://mui.com/material-ui/material-icons/.",
-                id="mui_admin.W002",
-            )
+            yield unknown_icon(icon, name)
+
+
+def unknown_icon(icon: str, place: str, obj: Any = None) -> checks.Warning:
+    return checks.Warning(
+        f"The icon {icon!r} in {place} is unknown; a circle is shown instead.",
+        hint="Use a name from https://mui.com/material-ui/material-icons/.",
+        obj=obj,
+        id="mui_admin.W002",
+    )
 
 
 def _icon_names(config: Mapping[str, Any]) -> set[str]:

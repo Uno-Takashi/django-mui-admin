@@ -35,7 +35,7 @@ class OrderAdmin(ModelAdmin):
 ```
 
 An action may return a response, such as a redirect or a file. If it returns nothing, the user goes back to the page where
-it was started.
+it was started. What an action next to Save returns is not used.
 
 A dictionary with `title`, `items` and optionally `icon` and `variant` makes a menu.
 
@@ -91,6 +91,7 @@ class OrderAdmin(ModelAdmin):
 
     @action(
         description="Send",
+        permissions=["change"],
         dialog={"title": "Send the order", "form_class": SendForm, "form_submit_text": "Send"},
     )
     def send(self, request, form, object_id):
@@ -99,6 +100,7 @@ class OrderAdmin(ModelAdmin):
 
     @action(
         description="Cancel",
+        permissions=["change"],
         variant=ActionVariant.DANGER,
         dialog={"title": "Cancel the order?", "description": "The customer gets a message."},
     )

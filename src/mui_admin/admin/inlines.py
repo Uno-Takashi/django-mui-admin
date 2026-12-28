@@ -23,8 +23,18 @@ class PaginatedFormSetMixin:
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
-        if not self.is_bound and self.max_num != DEFAULT_MAX_NUM:
-            self.max_num = max(self.max_num - self.page.paginator.count + len(self.page), 0)
+        if self.min_num or self.max_num != DEFAULT_MAX_NUM:
+            elsewhere = self._count_elsewhere()
+            self.min_num = max(self.min_num - elsewhere, 0)
+            if self.max_num != DEFAULT_MAX_NUM:
+                self.max_num = max(self.max_num - elsewhere, 0)
+
+    def _count_elsewhere(self) -> int:
+        """The rows on the other pages. They count for `min_num` and `max_num`, but not for a copy."""
+        if self.save_as_new:
+            return 0
+        here = self.initial_form_count() if self.is_bound else len(self.page)
+        return max(self.page.paginator.count - here, 0)
 
     @property
     def page_parameter(self) -> str:

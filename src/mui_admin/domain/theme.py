@@ -72,6 +72,8 @@ def build_theme(
         for target, found in ((light, light_tokens(scale, page)), (dark, dark_tokens(scale))):
             target.update({f"{PALETTE}{name}-{part}": color for part, color in found.items()})
     single = tokens or {}
+    if unknown := sorted(set(single) - {"light", "dark"}):
+        raise ThemeError(f"TOKENS has the modes 'light' and 'dark', not {unknown[0]!r}.")
     return Theme(
         light={**light, **_clean_tokens(single.get("light"))},
         dark={**dark, **_clean_tokens(single.get("dark"))},

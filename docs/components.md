@@ -56,14 +56,15 @@ All templates are in `mui_admin/components/`:
 | `text.html`, `title.html` | Only their content |
 | `tracker.html` | `data` with `color`, `tooltip`, `href`; `label`, `size` |
 
-All of them take `class`, except the table. Colours are the names of labels: `success`, `info`, `warning`, `danger` and so on.
+All of them take `class`, except the table. `size="small"` makes a button, a card or a tracker smaller. Colours are the names of labels: `success`, `info`, `warning`, `danger` and so on.
 
 Icons in your own markup: `{% icon "local_shipping" %}`.
 
 ### Charts
 
 `data` and `options` are what [Chart.js](https://www.chartjs.org/docs/latest/) expects, as Python objects or as JSON.
-Colours, grid and tooltips follow the theme, in light and in dark. Up to eight series have their own colours.
+Texts, grid and tooltips follow the theme, in light and in dark. Up to eight series have fixed colours of their own;
+`borderColor` and `backgroundColor` in a dataset change them, for example to `"var(--primary)"`.
 
 - `label` is the name of the chart for screen readers. Every chart also offers its numbers as a table.
 - `suffixYAxis` in a dataset puts a unit behind the numbers. `displayXAxis` and `displayYAxis` hide an axis with `False`,

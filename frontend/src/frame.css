@@ -64,6 +64,18 @@ body {
   .icon-button {
     color: inherit;
   }
+  /* Links of a project in the blocks `branding` and `nav-global` */
+  :is(#branding, .header-tools) a:not(.button, [popover] *) {
+    color: inherit;
+  }
+  #site-name > a:not(.brand) {
+    font-size: 1.25rem;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  > #branding:has(+ .header-tools) .theme-menu {
+    display: none;
+  }
   /* A label on the colour of the bar */
   .chip:not([data-variant]) {
     color: inherit;
@@ -311,6 +323,9 @@ body {
     display: flex;
     align-items: center;
     gap: var(--space-2);
+    min-block-size: 3rem;
+    padding-block: var(--space-2);
+    line-height: 1.25rem;
     overflow-wrap: anywhere;
 
     > a {

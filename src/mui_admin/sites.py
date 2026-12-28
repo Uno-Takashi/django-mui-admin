@@ -177,7 +177,8 @@ class MuiAdminSite(AdminSite):
         if not image:
             return None
         if isinstance(image, dict):
-            return {"light": values.resolve(image["light"]), "dark": values.resolve(image["dark"])}
+            light, dark = (values.resolve(image.get(mode)) for mode in ("light", "dark"))
+            return {"light": light or dark, "dark": dark if light else None}
         return {"light": image, "dark": None}
 
     @staticmethod

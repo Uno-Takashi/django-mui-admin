@@ -144,7 +144,10 @@ class SliderNumericFilter(RangeNumericFilter):
         if self._decimal_places is not None:
             # SQLite calculates with floats and answers 6.90000000000000.
             digits = decimal.Decimal(10) ** -self._decimal_places
-            return tuple(value if value is None else value.quantize(digits) for value in found.values())
+            exact = decimal.Context(prec=decimal.MAX_PREC)
+            return tuple(
+                value if value is None else value.quantize(digits, context=exact) for value in found.values()
+            )
         return found["low"], found["high"]
 
     @property

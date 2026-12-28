@@ -545,35 +545,46 @@
   // A date and its time are two fields.
   const partsOf = (form, name) => [0, 1].map((index) => form.elements.namedItem(`${name}_${index}`)).filter(Boolean);
   const storedFile = (form, name) => {
-    const link = $('p > a', form.elements.namedItem(name).closest('.file-upload'));
+    const box = form.elements.namedItem(name).closest('.file-upload'); // Only around the widget of the admin
+    const link = box && $('p > a', box);
     return link && !form.elements.namedItem(`${name}-clear`)?.checked ? link.textContent : '';
   };
+
+  // Fields for yes and no may be lists. Django sends their values in several forms.
+  const LOGICAL = { true: true, True: true, false: false, False: false, unknown: '', '': '' };
+  const asLogical = (value, choices) => {
+    const isLogical = choices.every((choice) => choice in LOGICAL) && choices.some((choice) => LOGICAL[choice]);
+    return isLogical ? LOGICAL[value] : value;
+  };
+  const valuesOf = (inputs) => inputs.map((input) => input.value);
 
   // Conditions of fields. The server reads the expressions and sends lists: `['==', ['field', 'a'], ['value', 1]]`
   const valueOf = (form, name) => {
     const field = form.elements.namedItem(name);
     if (!field) return partsOf(form, name).map((part) => part.value).filter(Boolean).join(' ');
-    if (field instanceof RadioNodeList) {
-      const inputs = [...field];
-      if (inputs.some((input) => input.type === 'radio')) return field.value;
-      return inputs
-        .filter((input) => (input.type === 'checkbox' ? input.checked : input.value))
-        .map((input) => input.value);
+    const isGroup = field instanceof RadioNodeList;
+    const inputs = isGroup ? [...field] : [field];
+    if (inputs.some((input) => input.type === 'radio')) {
+      return asLogical(inputs.find((input) => input.checked)?.value ?? '', valuesOf(inputs));
+    }
+    // A group may have only one box. The box of a field for yes and no has no value of its own.
+    if (isGroup || (field.type === 'checkbox' && field.hasAttribute('value'))) {
+      return valuesOf(inputs.filter((input) => (input.type === 'checkbox' ? input.checked : input.value)));
     }
     if (field.type === 'checkbox') return field.checked;
     if (field.type === 'file') return field.value || storedFile(form, name);
     if (field.multiple) {
       const isChosen = field.closest('.selector-chosen'); // Everything in this list counts.
-      return [...(isChosen ? field.options : field.selectedOptions)].map((option) => option.value);
+      return valuesOf([...(isChosen ? field.options : field.selectedOptions)]);
     }
-    // Django's field for yes, no and unknown
-    if (field.options?.[0]?.value === 'unknown') return { true: true, false: false }[field.value] ?? '';
-    return field.value;
+    if (field.options) return asLogical(field.value, valuesOf([...field.options]));
+    return form.elements.namedItem(`${name}-none`)?.checked ? '' : field.value; // A colour cannot be empty.
   };
   const isTrue = (value) => (Array.isArray(value) ? value.length > 0 : Boolean(value));
   const areNumbers = (a, b) => [a, b].every((value) => value !== '' && !Number.isNaN(Number(value)));
   const isEqual = (a, b) => {
     if (Array.isArray(a)) return a.includes(String(b));
+    if (typeof a === 'boolean' && typeof b === 'string') return String(a) === b.toLowerCase();
     return String(a) === String(b) || (areNumbers(a, b) && Number(a) === Number(b));
   };
   const isLess = (a, b) => {
@@ -772,6 +783,9 @@
     });
   };
 
+  // Django's guide puts another choice of the colour scheme into the block `branding` of the login page.
+  for (const extra of $$('#branding:has(+ .header-tools) .theme-menu')) extra.remove();
+
   // What Django's scripts build. Select2 does not take over the name of its field.
   const makeAccessible = () => {
     for (const select of $$('select.admin-autocomplete')) {
@@ -804,12 +818,20 @@
   // A canvas knows no variables, so every colour in the options becomes what it is on the page at this moment.
   const inColours = (value, probe) => {
     if (Array.isArray(value)) return value.map((part) => inColours(part, probe));
-    if (value && Object.getPrototypeOf(value) === Object.prototype) {
+    if (isPlain(value)) {
       return Object.fromEntries(Object.entries(value).map(([key, part]) => [key, inColours(part, probe)]));
     }
     if (typeof value !== 'string' || !/^(?:var|color-mix|light-dark)\(/.test(value)) return value;
     probe.style.color = value;
     return getComputedStyle(probe).color;
+  };
+  // Own options win, one by one. The others keep what the theme sets.
+  const isPlain = (value) => Boolean(value) && Object.getPrototypeOf(value) === Object.prototype;
+  const merge = (ours, own) => {
+    if (own === undefined) return ours;
+    if (!isPlain(ours) || !isPlain(own)) return own;
+    const names = Object.keys({ ...ours, ...own });
+    return Object.fromEntries(names.map((name) => [name, name in own ? merge(ours[name], own[name]) : ours[name]]));
   };
   // A line through the points that the tooltip describes
   const crosshair = {
@@ -824,10 +846,14 @@
       ctx.stroke();
     },
   };
+  // A line needs two values. One without neighbours is a point.
+  const isMissing = (value) => Number.isNaN(Number(isPlain(value) ? (value.y ?? NaN) : (value ?? NaN)));
+  const radiusOf = ({ dataset: { data }, dataIndex }) =>
+    isMissing(data[dataIndex - 1]) && isMissing(data[dataIndex + 1]) ? 3 : 0;
   const LINE = {
     borderWidth: 2,
     borderJoinStyle: 'round',
-    pointRadius: 0,
+    pointRadius: radiusOf,
     pointHoverRadius: 4,
     pointHoverBackgroundColor: ({ dataset }) => dataset.borderColor,
     pointHoverBorderColor: ({ dataset }) => dataset.borderColor,
@@ -852,13 +878,8 @@
     const options = JSON.parse(canvas.dataset.options);
     const setting = (name) => datasets.find((dataset) => name in dataset)?.[name];
     const suffix = setting('suffixYAxis');
-    const axis = (name, defaults) => {
-      const own = options.scales?.[name];
-      const ticks = { color: 'var(--muted-foreground)', padding: 8, ...defaults.ticks, ...own?.ticks };
-      return { ...defaults, ...own, ticks };
-    };
+    const axis = (name, { ticks, ...defaults }) => merge({ ...defaults, ticks: { padding: 8, ...ticks } }, options.scales?.[name]);
     const text = { color: 'var(--foreground)' };
-    const quiet = { color: 'var(--muted-foreground)' };
     const line = { color: 'var(--border)' };
     const rtl = root.dir === 'rtl';
     return {
@@ -873,27 +894,30 @@
         maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
         ...options,
-        plugins: {
-          legend: {
-            display: datasets.length > 1,
-            position: 'bottom',
-            rtl,
-            labels: { ...quiet, usePointStyle: true, pointStyle: 'rectRounded', boxWidth: 8, boxHeight: 8 },
+        plugins: merge(
+          {
+            legend: {
+              display: datasets.length > 1,
+              position: 'bottom',
+              rtl,
+              labels: { usePointStyle: true, pointStyle: 'rectRounded', boxWidth: 8, boxHeight: 8 },
+            },
+            tooltip: {
+              enabled: canvas.dataset.tooltip !== 'false',
+              rtl,
+              usePointStyle: true,
+              boxPadding: 4,
+              padding: 8,
+              backgroundColor: 'var(--card)',
+              borderColor: line.color,
+              borderWidth: 1,
+              titleColor: text.color,
+              bodyColor: text.color,
+              footerColor: text.color,
+            },
           },
-          tooltip: {
-            enabled: canvas.dataset.tooltip !== 'false',
-            rtl,
-            usePointStyle: true,
-            boxPadding: 4,
-            padding: 8,
-            backgroundColor: 'var(--card)',
-            borderColor: line.color,
-            borderWidth: 1,
-            titleColor: text.color,
-            bodyColor: text.color,
-          },
-          ...options.plugins,
-        },
+          options.plugins,
+        ),
         scales: {
           ...options.scales,
           x: axis('x', {
@@ -922,6 +946,7 @@
   const drawChart = (canvas) => {
     const probe = canvas.parentElement.appendChild(document.createElement('span'));
     probe.style.transition = 'none'; // Otherwise the colour is still the one before.
+    Object.assign(Chart.defaults, inColours({ color: 'var(--muted-foreground)', borderColor: 'var(--border)' }, probe));
     const chart = new Chart(canvas, inColours(configOf(canvas), probe));
     probe.remove();
     canvas.dataset.drawn = 'true';

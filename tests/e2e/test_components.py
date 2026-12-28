@@ -1,5 +1,6 @@
 import pytest
 from django.contrib.auth import get_user_model
+from example.dashboard import dashboard
 from example.shop import data
 from playwright.sync_api import expect
 
@@ -57,6 +58,45 @@ def test_chart_of_points_without_labels(page, configure, goto):
     heights = line.evaluate("canvas => canvas.chart.getDatasetMeta(0).data.map(point => point.y)")
     assert len(heights) == 2
     assert heights[0] > heights[1]
+
+
+def test_a_value_without_neighbours_is_a_point(page, configure, goto):
+    line = {"labels": list("abcd"), "datasets": [{"label": "x", "data": [1, None, 2, 3]}]}
+    configure(DASHBOARD_CALLBACK=lambda *args: {**dashboard(*args), "orders": line})
+    line = goto().get_by_role("img", name="Orders by week")
+    expect(line).to_have_attribute("data-drawn", "true")
+    radius = "canvas => canvas.chart.getDatasetMeta(0).data.map(point => point.options.radius)"
+    assert line.evaluate(radius)[0] > 0
+    assert line.evaluate(radius)[2:] == [0, 0]
+
+
+def test_own_options_keep_the_colours_of_the_theme(page, configure, goto):
+    options = {
+        "plugins": {"legend": {"position": "top"}, "title": {"display": True, "text": "x"}, "tooltip": False},
+        "scales": {"y": {"grid": {"lineWidth": 2}}},
+    }
+    configure(DASHBOARD_CALLBACK=lambda *args: {**dashboard(*args), "from_zero": options})
+    page = goto()
+    line = page.get_by_role("img", name="Orders by week")
+    expect(line).to_have_attribute("data-drawn", "true")
+    quiet, border = (
+        page.evaluate(
+            """name => {
+              const probe = document.body.appendChild(document.createElement('i'));
+              probe.style.color = `var(${name})`;
+              return getComputedStyle(probe).color;
+            }""",
+            name,
+        )
+        for name in ("--muted-foreground", "--border")
+    )
+    found = line.evaluate(
+        """({ chart: { options: { plugins, scales } } }) => [
+          plugins.legend.position, plugins.legend.labels.usePointStyle, plugins.legend.labels.color,
+          plugins.title.color, scales.y.grid.color, scales.x.ticks.color,
+        ]"""
+    )
+    assert found == ["top", True, quiet, quiet, border, quiet]
 
 
 def test_pages_without_a_chart_load_no_chart_scripts(goto):

@@ -1,6 +1,7 @@
 """The filters with form fields."""
 
 import datetime
+import decimal
 import re
 from types import SimpleNamespace
 
@@ -290,6 +291,16 @@ def test_slider_for_numbers_with_any_number_of_places(admin, shop, option, monke
     monkeypatch.setattr(Product._meta.get_field("price"), "decimal_places", None)
     page = text(admin.get(PRODUCTS))
     assert re.search(r'name="price_from" value="1\.250*" min="1\.250*" max="30\.?0*" step="any"', page)
+
+
+def test_slider_for_very_large_numbers(admin, shop, option, monkeypatch):
+    option(Product, list_filter=[("price", filters.SliderNumericFilter)])
+    price = Product._meta.get_field("price")
+    monkeypatch.setattr(price, "max_digits", 38)
+    monkeypatch.setattr(price, "decimal_places", 18)
+    monkeypatch.setattr(price, "context", decimal.Context(prec=38))
+    Product.objects.filter(name="Pen").update(price=20_000_000_000)
+    assert 'max="20000000000.000000000000000000"' in text(admin.get(PRODUCTS))
 
 
 @pytest.mark.parametrize(

@@ -444,7 +444,7 @@ form[data-compressed] {
       vertical-align: top;
     }
     /* Without handles, titles and links the first column is empty. */
-    &:not(:has(.original > :is(.drag-handle, p > :not(.sr-only)))) > table > * > tr > .original {
+    &:not(:has(.original > .drag-handle, .original > p > :not(.sr-only))) > table > * > tr > .original {
       inline-size: 1px;
       padding: 0;
 
@@ -455,7 +455,10 @@ form[data-compressed] {
     .control {
       min-inline-size: 8rem;
 
-      /* The table scrolls sideways instead of squeezing the two lists. */
+      /* The table scrolls sideways instead of squeezing a field with buttons beside it, or the two lists. */
+      &:has(> .related-widget-wrapper > a) {
+        min-inline-size: 16rem;
+      }
       &:has(.selector) {
         min-inline-size: 15rem;
       }

@@ -55,7 +55,7 @@ class ActionsMixin:
             title=getattr(method, "short_description", None) or capfirst(name.replace("_", " ")),
             icon=getattr(method, "icon", None),
             variant=getattr(method, "variant", ActionVariant.DEFAULT),
-            has_dialog=bool(getattr(method, "dialog", None)),
+            has_dialog=getattr(method, "dialog", None) is not None,
             post=getattr(method, "post", False),
             attrs=getattr(method, "attrs", {}),
             in_menu=options.get("display_in_dropdown", True),
@@ -147,7 +147,7 @@ class ActionsMixin:
             raise PermissionDenied
         method = self._action_method(name)
         kwargs = {} if object_id is None else {"object_id": unquote(object_id)}
-        if dialog := getattr(method, "dialog", None):
+        if (dialog := getattr(method, "dialog", None)) is not None:
             return self._run_dialog(request, name, dialog, obj, kwargs)
         if getattr(method, "post", False) and request.method != "POST":
             return HttpResponseNotAllowed(["POST"])
