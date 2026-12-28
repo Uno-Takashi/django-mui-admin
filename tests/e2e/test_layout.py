@@ -384,9 +384,10 @@ def test_a_long_button_of_a_dialog_on_a_phone(goto, library, name):
     for button in (cancel, send):
         assert button.evaluate("button => button.scrollWidth <= button.clientWidth")
     cancel, send = cancel.bounding_box(), send.bounding_box()
-    assert cancel["x"] >= 0
+    inside = page.get_by_role("dialog").bounding_box()
+    assert min(cancel["x"], send["x"]) > inside["x"]
     assert cancel["x"] + cancel["width"] <= send["x"] or cancel["y"] + cancel["height"] <= send["y"]
-    assert send["x"] + send["width"] <= 390
+    assert max(box["x"] + box["width"] for box in (cancel, send)) < inside["x"] + inside["width"]
 
 
 @pytest.mark.parametrize("name", ["Benachrichtigung senden", "Enregistrer les modifications"])
