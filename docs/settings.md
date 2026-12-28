@@ -51,6 +51,9 @@ that do not exist.
 
 `SITE_ICON` and `SITE_LOGO` may have one picture for each mode: `{"light": ..., "dark": ...}`.
 
+The page to sign in shows these too, with `SITE_VERSION`, `ENVIRONMENT_TITLE_PREFIX` and the links of `SITE_DROPDOWN` that
+have no `permission`. What visitors may not know can come from a function that looks at `request.user`.
+
 Links (`SITE_DROPDOWN`, `ACCOUNT`) have `title`, `link`, `icon`, `permission` and `attrs` for more HTML attributes.
 
 ## Look
