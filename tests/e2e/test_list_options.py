@@ -75,3 +75,10 @@ def test_menu_in_a_cell(goto, order):
     page.get_by_role("button", name="1 orders").click()
     page.get_by_role("link", name="2026-1").click()
     expect(page.get_by_role("heading", name="Change order")).to_be_visible()
+
+
+def test_the_actions_of_a_row_fit_into_their_column(goto, order):
+    page = goto("shop/order/")
+    row = page.locator("#result_list tbody tr").first
+    for name in ("Mark as paid", "Actions"):
+        expect(row.get_by_role("button", name=name)).to_be_in_viewport(ratio=1)

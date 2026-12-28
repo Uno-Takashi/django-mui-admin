@@ -1,7 +1,7 @@
 /* Paper, and the contrast themes of a system, in which a browser takes away backgrounds and shadows. */
 @media print {
   /* Browsers print a background only if the page asks for that. */
-  :is(button, .button, .chip, .avatar, .progress, input, #header, [role="alert"]) {
+  :is(button, .button, .chip, .avatar, .progress, .chart-legend-indicator, .tracker-item, input, #header, [role="alert"]) {
     print-color-adjust: exact;
   }
   /* The script turns a dark page light at the last moment. */
