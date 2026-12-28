@@ -211,6 +211,19 @@ def test_the_tooltip_of_series_with_different_places(page, configure, goto):
     assert hover(page, line, 0, 2) == [["A", "Apr", "4"], ["B", "Apr", "6"]]
 
 
+def test_the_tooltip_of_a_missing_value(page, configure, goto):
+    sold = {"label": "Sold", "data": [3, 4]}
+    back = {"label": "Back", "data": [None, 1]}
+    data = {"labels": ["May", "June"], "datasets": [sold, back]}
+    configure(DASHBOARD_CALLBACK=lambda *args: {**dashboard(*args), "revenue": data})
+    page = goto()
+    bars = page.get_by_role("img", name="Revenue by week")
+    expect(bars).to_have_attribute("data-drawn", "true")
+    assert hover(page, bars, 0, 0) == [["Sold", "May", "3"]]
+    # The missing bar is nearer.
+    assert hover(page, bars, 1, 0) == [["Sold", "May", "3"]]
+
+
 def test_a_chart_that_fails_leaves_the_others(page, configure, goto):
     options = {"scales": {"x": {"type": "time"}}}
     configure(DASHBOARD_CALLBACK=lambda *args: {**dashboard(*args), "from_zero": options})

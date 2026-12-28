@@ -144,3 +144,17 @@ def test_buttons_without_capitals(goto, library):
     assert page.evaluate(capitals) > 5
     page.evaluate("document.documentElement.style.setProperty('--capitals', 'none')")
     assert page.evaluate(capitals) == 0
+
+
+def test_a_menu_is_never_seen_at_another_place(goto):
+    page = goto()
+    # The browser may show the menu before this event, which gives it its place. The window hears it first.
+    page.evaluate("""() => {
+        const menu = document.querySelector('#user-menu');
+        addEventListener('toggle', () => (window.opacityBefore = getComputedStyle(menu).opacity), true);
+    }""")
+    page.get_by_role("button", name="Account").click()
+    menu = page.locator("#user-menu")
+    expect(menu).to_have_css("opacity", "1")
+    assert page.evaluate("opacityBefore") == "0"
+    assert menu.bounding_box()["x"] > 900

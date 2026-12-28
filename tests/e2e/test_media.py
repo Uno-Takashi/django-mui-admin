@@ -32,6 +32,12 @@ SELECTED = """() => {
     const { color, backgroundColor } = getComputedStyle(filled);
     return [color, backgroundColor];
 }"""
+# What a colour is on the page
+RESOLVED = """color => {
+    const context = document.createElement('canvas').getContext('2d');
+    context.fillStyle = color;
+    return context.fillStyle;
+}"""
 # Firefox keeps the changes inside a closed <details> until somebody opens it.
 CHANGING = "document.getAnimations().filter((change) => change.effect.target.checkVisibility()).length"
 DARK = re.compile(r"\bdark\b")
@@ -172,6 +178,9 @@ def test_the_series_of_a_chart_in_forced_colours(forced, configure):
     expect(line).to_have_attribute("data-drawn", "true")
     colors = "canvas => canvas.chart.data.datasets.map((dataset) => dataset.borderColor)"
     assert len(set(line.evaluate(colors))) == 2
+    tooltip = "canvas => canvas.chart.options.plugins.tooltip"
+    background, text = (line.evaluate(f"{tooltip}.{name}") for name in ("backgroundColor", "bodyColor"))
+    assert page.evaluate(RESOLVED, background) != page.evaluate(RESOLVED, text)
 
 
 def test_the_marked_result_of_the_search_in_forced_colours(forced):
@@ -243,6 +252,14 @@ def test_a_printed_field_shows_all_its_values(goto, library, monkeypatch):
     field = page.locator("select[name=genres]")
     expect(field).to_be_visible()
     assert field.evaluate("list => list.scrollHeight - list.clientHeight") <= 1
+
+
+def test_only_the_chosen_values_of_two_lists_are_printed(goto, library):
+    page = goto(f"library/book/{library.pk}/change/")
+    expect(page.locator(".selector-available")).to_be_visible()
+    page.emulate_media(media="print")
+    expect(page.locator(".selector-available")).to_be_hidden()
+    expect(page.locator(".selector-chosen")).to_be_visible()
 
 
 def test_a_printed_table_leaves_its_card(goto, monkeypatch):

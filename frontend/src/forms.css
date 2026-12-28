@@ -219,6 +219,10 @@ fieldset.module {
   td & {
     max-inline-size: 20rem;
     overflow-wrap: break-word;
+
+    pre {
+      white-space: pre-wrap;
+    }
   }
   .form-field > & {
     font-size: var(--text-large);

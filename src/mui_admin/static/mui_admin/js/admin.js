@@ -57,6 +57,14 @@
       menu.style.top = `${isBelow ? at.bottom : at.top - height}px`;
       menu.style.left = `${Math.max(0, left)}px`;
     };
+    // The browser may show it once before the event `toggle`.
+    document.addEventListener(
+      'beforetoggle',
+      ({ target: menu, newState }) => {
+        if (newState === 'open' && menu.matches('.dropdown > [popover]')) menu.style.opacity = 0;
+      },
+      true,
+    );
     document.addEventListener(
       'toggle',
       ({ target: menu, newState }) => {
@@ -69,6 +77,7 @@
         const listening = new AbortController();
         const { signal } = listening;
         follow();
+        menu.style.opacity = '';
         addEventListener('scroll', follow, { capture: true, signal });
         addEventListener('resize', follow, { signal });
         document.addEventListener('focusin', ({ target }) => !menu.parentElement.contains(target) && menu.hidePopover(), { signal });
@@ -892,10 +901,11 @@
     const [nearest] = Chart.Interaction.modes.nearest(chart, event, options, isFinal);
     if (!nearest) return [];
     const placeOf = ({ controller, iScale }, index) => controller.getParsed(index)?.[iScale.axis];
+    const hasValue = ({ controller, vScale }, index) => Number.isFinite(controller.getParsed(index)?.[vScale.axis]);
     const place = placeOf(chart.getDatasetMeta(nearest.datasetIndex), nearest.index);
     return chart.getSortedVisibleDatasetMetas().flatMap((meta) =>
       meta.data.flatMap((element, index) =>
-        element.skip || placeOf(meta, index) !== place ? [] : [{ element, datasetIndex: meta.index, index }],
+        placeOf(meta, index) === place && hasValue(meta, index) ? [{ element, datasetIndex: meta.index, index }] : [],
       ),
     );
   };
@@ -978,7 +988,7 @@
               usePointStyle: true,
               boxPadding: 4,
               padding: 8,
-              backgroundColor: 'var(--card)',
+              backgroundColor: matchMedia('(forced-colors: active)').matches ? 'Canvas' : 'var(--card)',
               borderColor: line.color,
               borderWidth: 1,
               titleColor: text.color,

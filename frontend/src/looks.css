@@ -75,7 +75,11 @@
 }
 @media (width <= 30rem) {
   :is(.object-tools, .submit-row, dialog footer) :is(button, .button, input[type="submit"]) {
+    overflow-wrap: anywhere;
     white-space: normal;
+  }
+  dialog footer > [type="button"]:not(:only-child) {
+    flex-shrink: 0;
   }
 }
 /* Two of the colours are too light for text on a page, and the first one is so under the pointer. */

@@ -221,7 +221,7 @@
     }
   }
   /* Links have the colour of the text: on a row that is selected, the colour of links would be too light. */
-  :is(th, td) > a:not(.button) {
+  :is(th, td) > a:not(.button, .deletelink, .closelink, .cancel-link) {
     color: var(--foreground);
     text-decoration: none;
     text-underline-offset: 4px;
@@ -512,6 +512,9 @@ dialog.sheet {
   &.selected {
     --row: var(--selected-primary);
   }
+  &.dragging {
+    --row: var(--selected);
+  }
   &.selected:hover {
     --row: oklch(
       from var(--primary) l c h /
@@ -527,7 +530,7 @@ dialog.sheet {
   inline-size: 1px;
   text-align: end !important;
   white-space: nowrap;
-  background: linear-gradient(var(--row), var(--row)), var(--Paper-overlay, none), var(--card);
+  background: linear-gradient(var(--row, transparent), var(--row, transparent)), var(--Paper-overlay, none), var(--card);
 
   > div {
     display: inline-flex;
