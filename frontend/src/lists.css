@@ -157,6 +157,8 @@
 /* Tables */
 .table {
   min-inline-size: 0;
+  /* Holds the hidden texts, which would widen the page otherwise. */
+  position: relative;
   overflow-x: auto;
 
   tr.dragging {
