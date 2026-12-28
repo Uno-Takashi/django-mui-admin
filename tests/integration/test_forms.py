@@ -218,7 +218,10 @@ def test_fields_in_tables_have_a_name(admin, book):
 
 def test_a_field_for_a_file_has_a_name(admin):
     html = admin.get("/admin/library/book/add/").text
-    assert re.search(r'<input[^>]*name="cover"[^>]*aria-label="Cover"', html)
+    [field] = re.findall(r'<input[^>]*name="cover"[^>]*>', html)
+    # Since Django 6.0 the field is a group with a legend.
+    assert ('aria-label="Cover"' if VERSION >= (6, 0) else 'id="id_cover"') in field
+    assert ('<label for="id_cover"' in html) == (VERSION < (6, 0))
 
 
 def test_labels_only_lead_to_fields_that_exist(admin, superuser):

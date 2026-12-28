@@ -4,6 +4,7 @@ import datetime
 import re
 from types import SimpleNamespace
 
+import django
 import pytest
 from django.contrib import admin as django_admin
 from django.db import models
@@ -283,8 +284,8 @@ def test_slider_steps(admin, shop, option):
     assert 'step="1"' in text(admin.get(PRODUCTS))
 
 
+@pytest.mark.skipif(django.VERSION < (6, 1), reason="A `DecimalField` needs its places before Django 6.1")
 def test_slider_for_numbers_with_any_number_of_places(admin, shop, option, monkeypatch):
-    """Since Django 6.1 a `DecimalField` may leave its places open."""
     option(Product, list_filter=[("price", filters.SliderNumericFilter)])
     monkeypatch.setattr(Product._meta.get_field("price"), "decimal_places", None)
     page = text(admin.get(PRODUCTS))
