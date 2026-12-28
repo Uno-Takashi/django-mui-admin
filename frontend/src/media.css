@@ -32,5 +32,14 @@
     color: HighlightText !important;
     background-color: Highlight !important;
     forced-color-adjust: none;
+
+    > .badge {
+      forced-color-adjust: auto;
+    }
+  }
+  :is([role="option"][aria-selected="true"], .select2-results__option--highlighted),
+  :is(.filter, .calendar) .selected > a {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }

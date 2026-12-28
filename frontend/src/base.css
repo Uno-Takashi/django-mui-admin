@@ -8,6 +8,8 @@
 html {
   -webkit-font-smoothing: antialiased;
   text-size-adjust: 100%;
+  /* The header and the buttons below a form would cover the field that gets the focus. */
+  scroll-padding-block: calc(var(--header-height) + var(--space-4)) 5rem;
 }
 body {
   margin: 0;

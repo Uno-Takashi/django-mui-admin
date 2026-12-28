@@ -52,6 +52,12 @@
     border-color: var(--ring);
     box-shadow: inset 0 0 0 1px var(--ring);
   }
+  &:has([aria-invalid="true"]) {
+    border-color: var(--danger);
+  }
+  &:has([aria-invalid="true"]:focus) {
+    box-shadow: inset 0 0 0 1px var(--danger);
+  }
   > input {
     flex: 1;
     min-inline-size: 0;
@@ -333,7 +339,6 @@
 
 /* Filters, in a drawer or beside the list */
 .filter-panel {
-  scroll-margin-block-start: 5rem;
   padding: var(--space-4);
 
   > header {
@@ -342,7 +347,7 @@
 }
 #changelist-filter {
   display: block;
-  scroll-margin-block-start: 8rem;
+  scroll-margin-block-start: 3rem;
 }
 #changelist-filter-extra-actions {
   display: flex;

@@ -606,6 +606,7 @@ a.card {
       > a {
         color: var(--foreground);
         text-decoration: none;
+        outline-offset: -2px;
 
         &:hover {
           text-decoration: underline;
@@ -702,13 +703,15 @@ a.card {
     opacity: 0.4;
   }
 }
-.command-title {
+.command-title,
+.command-description {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .command-description {
   flex-shrink: 0;
+  max-inline-size: 50%;
   margin-inline-start: auto;
   padding-inline-start: var(--space-3);
   font-size: var(--text-small);

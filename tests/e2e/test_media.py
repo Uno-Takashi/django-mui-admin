@@ -158,3 +158,18 @@ def test_the_colours_of_a_tracker_in_forced_colours(forced, configure):
     if not page.evaluate("CSS.supports('forced-color-adjust', 'none')"):
         pytest.skip("This browser keeps the colours of a page")
     expect(page.locator(".tracker-item").first).to_have_css("forced-color-adjust", "none")
+
+
+def test_the_marked_result_of_the_search_in_forced_colours(forced):
+    page = forced("")
+    page.keyboard.press("Control+k")
+    page.keyboard.type("bo")
+    option = page.locator("#command [role=option][aria-selected=true]")
+    expect(option).to_be_visible()
+    assert option.evaluate("e => getComputedStyle(e).outlineStyle") == "solid"
+
+
+def test_the_buttons_of_a_form_do_not_cover_a_printed_page(goto, library):
+    page = goto(f"library/book/{library.pk}/change/")
+    page.emulate_media(media="print")
+    assert page.locator(".form-footer").evaluate("e => getComputedStyle(e).position") == "static"

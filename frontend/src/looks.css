@@ -182,14 +182,17 @@
     box-sizing: content-box;
   }
   > strong {
-    flex: 1;
+    flex: 1 1 1px; /* With 0 it would share its line with the section. */
     font-weight: inherit;
     overflow-wrap: anywhere;
   }
   > section {
     flex-basis: 100%;
     padding-block-start: 0;
-    padding-inline-start: 2.125rem;
+
+    .icon ~ & {
+      padding-inline-start: 2.125rem; /* Below the text, not below the icon */
+    }
   }
   :is(a, .errorlist) {
     color: inherit;
