@@ -67,9 +67,10 @@ Texts, grid and tooltips follow the theme, in light and in dark. Up to eight ser
 `borderColor` and `backgroundColor` in a dataset change them, for example to `"var(--primary)"`.
 
 - `label` is the name of the chart for screen readers. Every chart also offers its numbers as a table.
-- `suffixYAxis` in a dataset puts a unit behind the numbers. `displayXAxis` and `displayYAxis` hide an axis with `False`,
+- `suffixYAxis` in a dataset puts a unit behind the numbers of its axis. `displayXAxis` and `displayYAxis` hide an axis with `False`,
   and `maxTicksXLimit` limits the labels below.
 - `options={"indexAxis": "y"}` lays the bars down.
+- Axes of the type `time` do not work, because Chart.js needs another package for them. Use texts as labels.
 - The script of Chart.js is loaded only on pages with a chart.
 
 ### Components with their own data

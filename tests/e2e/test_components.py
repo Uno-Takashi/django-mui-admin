@@ -156,6 +156,104 @@ def test_a_line_without_gaps_has_no_points(page, configure, goto, dataset):
     assert line.evaluate(RADIUS) == [0, 0]
 
 
+SHOWN = """canvas => canvas.chart.tooltip.opacity
+    ? canvas.chart.tooltip.dataPoints.map((point) => [point.dataset.label, point.label, point.formattedValue])
+    : []"""
+
+
+def hover(page, chart, dataset: int, index: int) -> list:
+    """Points at a value of the chart and returns what the tooltip shows."""
+    page.mouse.move(0, 0)
+    chart.scroll_into_view_if_needed()
+    place = """([canvas, set, index]) => {
+        const { x, y } = canvas.chart.getDatasetMeta(set).data[index];
+        const { right } = canvas.chart.chartArea;
+        return canvas.chart.options.indexAxis === 'y' ? [right - 5, y] : [Math.min(x, right - 1), y];
+    }"""
+    x, y = page.evaluate(place, [chart.element_handle(), dataset, index])
+    chart.hover(position={"x": x, "y": y})
+    page.wait_for_function("canvas => canvas.chart.tooltip.opacity", arg=chart.element_handle())
+    return chart.evaluate(SHOWN)
+
+
+def test_the_tooltip_of_bars_that_lie(page, configure, goto):
+    data = {
+        "labels": ["Tolkien", "Le Guin", "Pratchett"],
+        "datasets": [{"label": "Sold", "data": [30, 12000, 45]}],
+    }
+    configure(DASHBOARD_CALLBACK=lambda *args: {**dashboard(*args), "revenue": data})
+    page = goto()
+    # The first chart of the example has no options.
+    page.route(
+        "**/admin/",
+        lambda route: route.fulfill(
+            response=(answer := route.fetch()),
+            body=answer.text().replace(
+                'data-options="{}"', 'data-options="{&quot;indexAxis&quot;: &quot;y&quot;}"'
+            ),
+        ),
+    )
+    page.reload()
+    bars = page.get_by_role("img", name="Revenue by week")
+    expect(bars).to_have_attribute("data-drawn", "true")
+    assert hover(page, bars, 0, 2) == [["Sold", "Pratchett", "45"]]
+
+
+def test_the_tooltip_of_series_with_different_places(page, configure, goto):
+    first = [{"x": "Jan", "y": 1}, {"x": "Feb", "y": 2}, {"x": "Apr", "y": 4}]
+    second = [{"x": "Feb", "y": 5}, {"x": "Apr", "y": 6}]
+    data = {"datasets": [{"label": "A", "data": first}, {"label": "B", "data": second}]}
+    configure(DASHBOARD_CALLBACK=lambda *args: {**dashboard(*args), "orders": data})
+    page = goto()
+    line = page.get_by_role("img", name="Orders by week")
+    expect(line).to_have_attribute("data-drawn", "true")
+    assert hover(page, line, 0, 1) == [["A", "Feb", "2"], ["B", "Feb", "5"]]
+    assert hover(page, line, 0, 2) == [["A", "Apr", "4"], ["B", "Apr", "6"]]
+
+
+def test_a_chart_that_fails_leaves_the_others(page, configure, goto):
+    options = {"scales": {"x": {"type": "time"}}}
+    configure(DASHBOARD_CALLBACK=lambda *args: {**dashboard(*args), "from_zero": options})
+    # The example draws the line last. Here it comes first.
+    page.add_init_script("""
+        const find = Document.prototype.querySelectorAll;
+        Document.prototype.querySelectorAll = function (selector) {
+            const found = [...find.call(this, selector)];
+            return selector === 'canvas[data-chart]' ? found.reverse() : found;
+        };
+    """)
+    page = goto()
+    expect(page.get_by_role("img", name="Revenue by week")).to_have_attribute("data-drawn", "true")
+    assert len(page.problems) == 1
+    page.problems.clear()
+
+
+def test_the_axes_of_a_chart_have_their_units(page, configure, goto):
+    data = {
+        "labels": ["May", "June"],
+        "datasets": [
+            {"label": "Margin", "data": [5, 6], "yAxisID": "y1", "suffixYAxis": "%"},
+            {"label": "Revenue", "data": [30, 40], "suffixYAxis": "EUR"},
+        ],
+    }
+    options = {"scales": {"y1": {"position": "right"}}}
+    configure(DASHBOARD_CALLBACK=lambda *args: {**dashboard(*args), "orders": data, "from_zero": options})
+    line = goto().get_by_role("img", name="Orders by week")
+    expect(line).to_have_attribute("data-drawn", "true")
+    labels = "(canvas, axis) => canvas.chart.scales[axis].ticks.map((tick) => tick.label)"
+    assert all(label.endswith("EUR") for label in line.evaluate(labels, "y"))
+    assert all(label.endswith("%") for label in line.evaluate(labels, "y1"))
+
+
+def test_an_axis_of_names(page, configure, goto):
+    data = {"labels": ["Mon", "Tue"], "datasets": [{"label": "Lamp", "data": ["ON", "OFF"]}]}
+    options = {"scales": {"y": {"type": "category", "labels": ["ON", "OFF"]}}}
+    configure(DASHBOARD_CALLBACK=lambda *args: {**dashboard(*args), "orders": data, "from_zero": options})
+    line = goto().get_by_role("img", name="Orders by week")
+    expect(line).to_have_attribute("data-drawn", "true")
+    assert line.evaluate("canvas => canvas.chart.scales.y.ticks.map((tick) => tick.label)") == ["ON", "OFF"]
+
+
 def test_own_options_for_the_points(page, configure, goto):
     options = {"elements": {"point": {"radius": 5}}}
     configure(DASHBOARD_CALLBACK=lambda *args: {**dashboard(*args), "from_zero": options})

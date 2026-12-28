@@ -23,7 +23,7 @@
 {% block extrahead %}{% endblock %}
 </head>
 
-<body class="{% if is_popup %}popup {% endif %}{% if not has_permission %}outside {% endif %}{% block bodyclass %}{% endblock %}"
+<body class="{% if is_popup %}popup {% endif %}{% if has_permission is False or not has_permission and not user.is_staff %}outside {% endif %}{% block bodyclass %}{% endblock %}"
   data-admin-utc-offset="{% now "Z" %}"
   data-admin-server-timezone="{% get_current_timezone as time_zone %}{{ time_zone }}">
 <a href="#content-start" class="skip-to-content-link">{% translate 'Skip to main content' %}</a>

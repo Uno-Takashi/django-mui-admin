@@ -4,6 +4,7 @@ import pytest
 from django.contrib import admin as django_admin
 from django.contrib.auth.models import Group, Permission
 from django.core.files.base import ContentFile
+from django.utils.html import format_html
 from example.library.models import Author, Book, Genre
 from example.shop.models import Customer, Order, Payment
 from playwright.sync_api import expect
@@ -276,9 +277,104 @@ def test_labels_in_a_row_under_the_pointer(goto, library):
     row = page.locator("#payments-group tbody tr.has_original").first
     label = row.locator(".datetime > span > label").first
     page.locator("h1").first.hover()
-    assert "gradient" not in style(label, "backgroundImage")
+    before = style(label, "backgroundImage")
     row.hover()
+    assert style(row, "backgroundColor") in style(label, "backgroundImage") != before
+
+
+def test_labels_in_a_row_of_a_list(goto, library, monkeypatch):
+    customer = Customer.objects.create(name="Hana", email="hana@example.com", joined="2026-01-01")
+    Order.objects.create(number="1", customer=customer, placed="2026-03-01T00:00Z")
+    monkeypatch.setattr(django_admin.site._registry[Order], "list_display", ["number", "placed"])
+    monkeypatch.setattr(django_admin.site._registry[Order], "list_editable", ["placed"])
+    page = goto("shop/order/")
+    row = page.locator("#result_list > tbody > tr").first
+    label = row.locator(".datetime > span > label").first
+    row.locator("th").hover()
     assert style(row, "backgroundColor") in style(label, "backgroundImage")
+    row.locator(".action-select").check()
+    assert style(row, "backgroundColor") in style(label, "backgroundImage")
+    page.locator("h1").first.hover()
+    assert style(row, "backgroundColor") in style(label, "backgroundImage")
+
+
+@pytest.mark.parametrize("width", [320, 390])
+def test_long_buttons_on_a_phone(goto, library, width):
+    page = goto(f"library/book/{library.pk}/change/")
+    page.set_viewport_size({"width": width, "height": 700})
+    page.reload()
+    name = "Enregistrer et continuer les modifications de la fiche"
+    button = page.locator("[name=_continue]").last
+    button.evaluate("(button, name) => (button.value = name)", name)
+    assert button.evaluate("button => button.scrollWidth <= button.clientWidth")
+    page.locator(".object-tools").first.evaluate(
+        "(tools, name) => tools.insertAdjacentHTML('beforeend', `<li><button>${name}</button></li>`)",
+        name,
+    )
+    assert width_of_page(page) == width
+
+
+def test_a_long_button_of_a_dialog_on_a_phone(goto, library):
+    page = goto()
+    page.set_viewport_size({"width": 390, "height": 700})
+    page.reload()
+    page.evaluate("""() => {
+        const dialog = document.createElement('dialog');
+        dialog.innerHTML = `<form><p>Text</p><footer><button type="button" class="text">Cancel</button>
+            <button>Send this message to everybody who has bought it</button></footer></form>`;
+        document.body.append(dialog);
+        dialog.showModal();
+    }""")
+    dialog = page.get_by_role("dialog")
+    cancel, send = (dialog.get_by_role("button").nth(number).bounding_box() for number in (0, 1))
+    assert cancel["x"] >= 0
+    assert cancel["x"] + cancel["width"] <= send["x"] or cancel["y"] + cancel["height"] <= send["y"]
+    assert send["x"] + send["width"] <= 390
+
+
+def test_choices_that_differ_at_the_end(goto, library):
+    for number in (1, 2, 3):
+        Author.objects.create(name=f"Commission for the publication of old letters, volume {number}")
+    page = goto(f"library/book/{library.pk}/change/")
+    page.set_viewport_size({"width": 390, "height": 800})
+    page.reload()
+    page.locator("select[name=author] + .select2").click()
+    options = page.locator(".select2-results__option", has_text="Commission")
+    expect(options).to_have_count(3)
+    for option in options.all():
+        assert option.evaluate("option => option.scrollWidth <= option.clientWidth")
+
+
+def test_the_items_of_the_account_menu_have_one_line(goto):
+    page = goto()
+    page.get_by_role("button", name="Account").click()
+    items = page.locator("#user-menu [role=menuitem]")
+    expect(items.first).to_be_visible()
+    heights = {round(item.bounding_box()["height"]) for item in items.all()}
+    assert len(heights) == 1
+
+
+def test_a_long_name_of_a_model_on_the_first_page(goto, monkeypatch):
+    monkeypatch.setattr(Genre._meta, "verbose_name_plural", "Benutzerberechtigungsgruppenverwaltung")
+    page = goto()
+    page.set_viewport_size({"width": 1280, "height": 700})
+    page.reload()
+    name = page.locator("#content li > span:first-child", has_text="berechtigung")
+    expect(name).to_be_visible()
+    assert name.evaluate("name => name.scrollWidth <= name.clientWidth")
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_a_link_as_a_button_in_a_list(goto, library, configure, monkeypatch, scheme):
+    def deposit(book):
+        return format_html('<a class="button" href="/deposit/{}/">Deposit</a>', book.pk)
+
+    configure(THEME=scheme)
+    monkeypatch.setattr(django_admin.site._registry[Book], "list_display", ["title", deposit])
+    monkeypatch.setattr(django_admin.site._registry[Book], "list_editable", [])
+    page = goto("library/book/")
+    link = page.get_by_role("link", name="Deposit").first
+    assert style(link, "color") == style(page.locator("a.addlink").first, "color")
 
 
 def test_a_file_in_a_card_on_a_small_phone(goto, library, monkeypatch, settings, tmp_path):

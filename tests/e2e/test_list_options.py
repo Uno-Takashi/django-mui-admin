@@ -120,3 +120,15 @@ def test_the_actions_of_a_row_fit_into_their_column(goto, order):
     row = page.locator("#result_list tbody tr").first
     for name in ("Mark as paid", "Actions"):
         expect(row.get_by_role("button", name=name)).to_be_in_viewport(ratio=1)
+
+
+def test_an_order_that_was_not_saved(categories):
+    categories.get_by_role("button", name="Move: Office").press("ArrowUp")
+    categories.get_by_role("link", name="Orders").first.click()
+    expect(categories.get_by_role("heading", name="Select order to change")).to_be_visible()
+    categories.go_back()
+    expect(categories.locator("#result_list")).to_be_visible()
+    shown = names(categories)
+    with categories.expect_navigation():  # Without a message if the browser has forgotten the new order
+        categories.get_by_role("button", name="Save").click()
+    assert [category.name for category in Category.objects.all()] == shown

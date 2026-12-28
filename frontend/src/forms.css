@@ -193,8 +193,8 @@ fieldset.module {
   color: var(--muted-foreground);
   background: var(--Paper-overlay, none), var(--behind);
 
-  .tabular tbody > tr:hover & {
-    background: linear-gradient(var(--hover), var(--hover)), var(--Paper-overlay, none), var(--behind);
+  tbody > tr & {
+    background: linear-gradient(var(--row, transparent), var(--row, transparent)), var(--Paper-overlay, none), var(--behind);
   }
   :focus-within > & {
     color: var(--ring);

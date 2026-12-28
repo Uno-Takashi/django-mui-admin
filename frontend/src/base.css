@@ -38,6 +38,10 @@ table {
 :where(b, strong) {
   font-weight: 500;
 }
+/* Editors have fonts of their own, which may not have this weight. */
+:where([contenteditable] :is(b, strong)) {
+  font-weight: bolder;
+}
 :where(a) {
   color: var(--primary);
   text-decoration-color: oklch(from currentColor l c h / 0.4);

@@ -64,8 +64,20 @@ def _points(dataset: Mapping[str, Any], options: Mapping[str, Any]) -> list[tupl
     ]
 
 
+def _units(datasets: list[Mapping[str, Any]], options: Mapping[str, Any]) -> list[str]:
+    """One dataset sets the unit of an axis, so of all that belong to it."""
+    key = "xAxisID" if options.get("indexAxis") == "y" else "yAxisID"
+    axes = [dataset.get(key) or key[0] for dataset in datasets]
+    units = {
+        axis: dataset["suffixYAxis"]
+        for axis, dataset in reversed(list(zip(axes, datasets, strict=True)))
+        if dataset.get("suffixYAxis")
+    }
+    return [units.get(axis, "") for axis in axes]
+
+
 def _rows(
-    labels: list[Any], datasets: list[Mapping[str, Any]], options: Mapping[str, Any], suffix: str
+    labels: list[Any], datasets: list[Mapping[str, Any]], options: Mapping[str, Any]
 ) -> list[list[Any]]:
     """A row for every label. Without labels the points name their own place."""
     lines = [_points(dataset, options) for dataset in datasets]
@@ -80,8 +92,12 @@ def _rows(
     columns = [
         {rows.get(str(place), index): value for index, (place, value) in enumerate(line)} for line in lines
     ]
+    units = _units(datasets, options)
     return [
-        [label, *(_text(column.get(index), suffix) for column in columns)]
+        [
+            " ".join(map(str, label)) if isinstance(label, list) else label,
+            *(_text(column.get(index), unit) for column, unit in zip(columns, units, strict=True)),
+        ]
         for index, label in enumerate(labels)
     ]
 
@@ -90,11 +106,9 @@ def chart(data: Any, options: Any = None) -> Chart:
     """`data` and `options` are what Chart.js expects, as JSON or as Python objects."""
     data, options = _load(data), _load(options)
     datasets = data.get("datasets") or []
-    # One dataset sets the suffix for the axis, so for all of them.
-    suffix = next((dataset["suffixYAxis"] for dataset in datasets if dataset.get("suffixYAxis")), "")
     return Chart(
         json.dumps(data, cls=DjangoJSONEncoder),
         json.dumps(options, cls=DjangoJSONEncoder),
         [dataset.get("label") or "" for dataset in datasets],
-        _rows(data.get("labels") or [], datasets, options, suffix),
+        _rows(data.get("labels") or [], datasets, options),
     )

@@ -246,13 +246,14 @@ def row_sections(cl: Any, index: int) -> dict[str, Any]:
 
 @register.filter
 def in_hidden_column(html: Any, cl: Any) -> bool:
-    return cl.mui.hides(html)
+    """Templates of other apps show a list without `prepare_list`."""
+    return hasattr(cl, "mui") and cl.mui.hides(html)
 
 
 @register.simple_tag
 def list_cell(cl: Any, html: Any) -> SafeString:
     """A cell of Django's `result_list`, which is finished HTML."""
-    if cl.mui.hides(html):
+    if in_hidden_column(html, cl):
         return mark_safe(html.replace(" ", " hidden ", 1))  # noqa: S308
     return html
 

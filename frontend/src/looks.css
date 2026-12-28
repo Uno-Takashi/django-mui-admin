@@ -73,6 +73,11 @@
     margin-inline: 0 -0.25rem;
   }
 }
+@media (width <= 30rem) {
+  :is(.object-tools, .submit-row, dialog footer) :is(button, .button, input[type="submit"]) {
+    white-space: normal;
+  }
+}
 /* Two of the colours are too light for text on a page, and the first one is so under the pointer. */
 :is(button, .button):is([data-variant="warning"], [data-variant="info"]) {
   --variant-textColor: var(--tone);
@@ -220,7 +225,7 @@ kbd {
 
   > [popover] {
     position: fixed;
-    inset: auto;
+    inset: 0 auto auto 0;
     max-block-size: min(24rem, 70dvh);
     max-inline-size: min(24rem, calc(100vw - 1rem));
     min-inline-size: 7rem;

@@ -229,7 +229,19 @@ def test_chart_with_points_in_other_forms():
     # The label decides, not the order. A label may have several lines.
     points = [{"x": "June", "y": 4}, {"x": "May", "y": 3}]
     assert rows({"labels": ["May", "June"], "datasets": [{"data": points}]}) == expected
-    assert len(rows({"labels": [["May", "2026"], "June"], "datasets": [{"data": [3, 4]}]})) == 2
+    lines = {"labels": [["May", "2026"], "June"], "datasets": [{"data": [3, 4]}]}
+    assert rows(lines) == [("May 2026", "3"), ("June", "4")]
+
+
+def test_every_axis_of_a_chart_has_its_unit():
+    datasets = [
+        {"label": "Revenue", "data": [9], "suffixYAxis": "EUR"},
+        {"label": "Margin", "data": [5], "yAxisID": "y1", "suffixYAxis": "%"},
+        {"label": "Costs", "data": [4], "yAxisID": "y"},
+        {"label": "Orders", "data": [3], "yAxisID": "y2"},
+    ]
+    html = component("chart/line", "with data=data", data={"labels": ["May"], "datasets": datasets})
+    assert "<td>9 EUR</td><td>5 %</td><td>4 EUR</td><td>3</td>" in html
 
 
 @pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
