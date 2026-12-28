@@ -137,15 +137,16 @@ def test_the_note_about_the_time_zone_stands_below_the_field(goto):
     page.add_init_script("Date.prototype.getTimezoneOffset = () => -540")
     goto("shop/order/add/")
     field, note = (
-        page.locator(f".field-placed {part}").bounding_box() for part in ("#id_placed_1", ".timezonewarning")
+        page.locator(f".field-placed {part}").last.bounding_box()
+        for part in ("#id_placed_1", ".timezonewarning")
     )
     assert 0 <= note["y"] - (field["y"] + field["height"]) <= 8
 
 
 def test_the_button_for_a_new_password(goto, superuser):
-    """Django writes it as a link with the role of a button."""
+    """Django writes it as a link."""
     page = goto(f"auth/user/{superuser.pk}/change/")
-    button = page.get_by_role("button", name="Reset password")
+    button = page.locator("a.button", has_text="Reset password")
     expect(button).to_have_css("display", "inline-flex")
     box = button.bounding_box()
     button.hover()
