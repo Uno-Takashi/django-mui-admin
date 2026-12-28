@@ -270,6 +270,16 @@ def test_the_axes_of_a_chart_have_their_units(page, configure, goto, options):
     assert line.evaluate(axes) == ["y1", "y"]
 
 
+def test_only_the_axes_of_the_series(page, configure, goto):
+    datasets = [{"label": name, "data": [5, 6], "yAxisID": name} for name in ("left", "right")]
+    data = {"labels": ["May", "June"], "datasets": datasets}
+    options = {"scales": {"left": {"axis": "y"}, "right": {"axis": "y", "position": "right"}}}
+    configure(DASHBOARD_CALLBACK=lambda *args: {**dashboard(*args), "orders": data, "from_zero": options})
+    line = goto().get_by_role("img", name="Orders by week")
+    expect(line).to_have_attribute("data-drawn", "true")
+    assert set(line.evaluate("canvas => Object.keys(canvas.chart.scales)")) == {"x", "left", "right"}
+
+
 def test_an_axis_of_names(page, configure, goto):
     data = {"labels": ["Mon", "Tue"], "datasets": [{"label": "Lamp", "data": ["ON", "OFF"]}]}
     options = {"scales": {"y": {"type": "category", "labels": ["ON", "OFF"]}}}

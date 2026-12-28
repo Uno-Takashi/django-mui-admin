@@ -10,6 +10,8 @@ from django.contrib import admin as django_admin
 from django.contrib.auth.models import Permission
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
+from django.db.models import Value
+from django.db.models.expressions import DatabaseDefault
 from django.test import RequestFactory
 from django.utils.timezone import make_aware
 from example.shop import admin as shop
@@ -211,6 +213,7 @@ def field(monkeypatch):
             monkeypatch.setitem(found.__dict__, "_get_default", lambda: values["default"])
         if "validators" in values:
             monkeypatch.setitem(found.__dict__, "validators", values["validators"])
+        monkeypatch.setattr(found, "blank", values.get("blank", found.blank))
 
     return field
 
@@ -221,6 +224,7 @@ def field(monkeypatch):
         ("position", {}, [0, 1]),
         ("position", {"default": 1, "validators": [MinValueValidator(1)]}, [1, 2]),
         ("price", {"default": 0}, [0, 1]),
+        ("position", {"default": None, "blank": True, "validators": [MinValueValidator(5)]}, [5, 6]),
     ],
 )
 def test_the_first_rows_of_an_object(admin, order, order_url, option, field, name, options, expected):
@@ -232,10 +236,24 @@ def test_the_first_rows_of_an_object(admin, order, order_url, option, field, nam
     data = form_data(admin.get(order_url)) | {"lines-TOTAL_FORMS": "2"}
     for row in ("lines-0", "lines-1"):
         data |= {f"{row}-product": product, f"{row}-quantity": "1", f"{row}-price": "0"}
-        data[f"{row}-{name}"] = str(options.get("default", 0))
+        default = options.get("default", 0)
+        data[f"{row}-{name}"] = "" if default is None else str(default)
     response = admin.post(order_url, data)
     assert response.status_code == 302, [f.formset.errors for f in response.context["inline_admin_formsets"]]
     assert list(order.lines.order_by("pk").values_list(name, flat=True)) == expected
+
+
+@pytest.mark.skipif(VERSION < (6, 1), reason="Django cannot show such a field")
+def test_the_first_rows_with_a_default_of_the_database(admin, order, order_url, option, field):
+    field(OrderLine, "position", default=DatabaseDefault(Value(0)))
+    fields = ["product", "quantity", "price", "position"]
+    option(shop.OrderLineInline, ordering_field="position", fields=fields, readonly_fields=["position"])
+    order.lines.all().delete()
+    data = form_data(admin.get(order_url)) | {"lines-TOTAL_FORMS": "2"}
+    for row in ("lines-0", "lines-1"):
+        data |= {f"{row}-product": Product.objects.first().pk, f"{row}-quantity": "1", f"{row}-price": "0"}
+    assert admin.post(order_url, data).status_code == 302
+    assert list(order.lines.order_by("pk").values_list("position", flat=True)) == [0, 1]
 
 
 def test_a_new_row_keeps_the_position_that_it_was_given(admin, order, order_url):
@@ -454,6 +472,20 @@ def test_pages_of_a_queryset_that_cannot_be_ordered(
     page = text(client.get(customer_url))
     if part == "slice" or VERSION < (6, 1):  # Since then Django itself gives the second one another order.
         assert page.index("Offers") < page.index("Events")
+
+
+@pytest.mark.parametrize("ordering_field", [None, "since"])
+def test_saving_a_part_of_a_queryset(admin, subscriptions, customer_url, option, ordering_field):
+    def queryset(self, customer):
+        return Subscription.objects.filter(email=customer.email).order_by("pk")[:1]
+
+    option(shop.SubscriptionInline, get_form_queryset=queryset, ordering_field=ordering_field)
+    option(shop.SubscriptionInline, per_page=5)
+    response = admin.post(
+        customer_url, form_data(admin.get(customer_url), **{"shop-subscription-0-newsletter": "Books"})
+    )
+    assert response.status_code == 302
+    assert names(subscriptions) == ["Books", "Events"]
 
 
 def test_equal_rows_have_a_fixed_place(admin, orders, customer, customer_url, option):

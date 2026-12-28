@@ -153,8 +153,9 @@ def test_password_of_a_user(admin, superuser):
     assert 'name="unset-password"' not in page
 
 
-def test_password_reset_of_somebody_who_is_signed_in(admin):
-    assert " outside" in text(admin.get("/admin/password_reset/"))
+@pytest.mark.parametrize("address", ["", "done/"])
+def test_password_reset_of_somebody_who_is_signed_in(admin, address):
+    assert " outside" in text(admin.get(f"/admin/password_reset/{address}"))
 
 
 def test_a_popup_answers_its_opener(admin):

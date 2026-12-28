@@ -234,6 +234,8 @@ def test_chart_with_points_in_other_forms():
     for label in (None, "None"):
         named = {"labels": [label, "b"], "datasets": [{"data": [3, 4]}]}
         assert rows(named) == [("None", "3"), ("b", "4")]
+        html = component("chart/line", "with data=data", data=named)
+        assert chart_attribute(html, "data-chart")["labels"] == ["None", "b"]
 
 
 def test_every_axis_of_a_chart_has_its_unit():

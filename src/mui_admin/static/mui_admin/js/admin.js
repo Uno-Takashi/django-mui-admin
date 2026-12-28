@@ -81,7 +81,7 @@
         addEventListener('scroll', follow, { capture: true, signal });
         addEventListener('resize', follow, { signal });
         document.addEventListener('focusin', ({ target }) => !menu.parentElement.contains(target) && menu.hidePopover(), { signal });
-        menu.addEventListener('toggle', () => listening.abort(), { once: true });
+        menu.addEventListener('beforetoggle', () => listening.abort(), { once: true });
         $('[role="menuitem"]', menu)?.focus();
       },
       true, // This event does not bubble.
@@ -957,9 +957,10 @@
       }),
       y: axis('y', isSideways ? places : values, { display: setting('displayYAxis') }),
     };
+    if (!datasets.some((dataset) => axisOf(dataset) === up) && !options.scales?.[up]) delete main[up];
     const others = datasets
       .map(axisOf)
-      .filter((name) => !(name in main) && unitOf(name))
+      .filter((name) => name !== up && unitOf(name))
       .map((name) => [name, merge({ axis: up, ...inUnits(name) }, options.scales?.[name])]);
     return {
       type,

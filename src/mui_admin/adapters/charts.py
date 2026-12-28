@@ -110,6 +110,8 @@ def chart(data: Any, options: Any = None) -> Chart:
     """`data` and `options` are what Chart.js expects, as JSON or as Python objects."""
     data, options = _load(data), _load(options)
     datasets = data.get("datasets") or []
+    if data.get("labels"):  # Chart.js has no place for null.
+        data = {**data, "labels": ["None" if label is None else label for label in data["labels"]]}
     return Chart(
         json.dumps(data, cls=DjangoJSONEncoder),
         json.dumps(options, cls=DjangoJSONEncoder),

@@ -516,7 +516,7 @@ dialog.sheet {
   &.dragging {
     --row: var(--selected);
   }
-  &.selected:hover {
+  &.selected:hover:not(.dragging) {
     --row: oklch(
       from var(--primary) l c h /
         calc(var(--mui-palette-action-selectedOpacity) + var(--mui-palette-action-hoverOpacity))

@@ -157,7 +157,9 @@ class NonrelatedInlineMixin:
                 parent = kwargs.get("instance")
                 if may_view and parent is not None and not parent._state.adding:
                     queryset = inline.get_form_queryset(parent)
-                    kwargs["queryset"] = queryset.order_by(*ordering) if ordering else queryset
+                    if ordering and not queryset.query.is_sliced:
+                        queryset = queryset.order_by(*ordering)
+                    kwargs["queryset"] = queryset
                 else:
                     kwargs["queryset"] = inline.model._default_manager.none()
                 super().__init__(*args, **kwargs)

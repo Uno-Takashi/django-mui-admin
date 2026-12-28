@@ -271,6 +271,20 @@ def test_a_line_of_code_stays_in_its_column(goto, library, monkeypatch):
     assert code.evaluate("code => code.scrollWidth <= code.clientWidth")
 
 
+def test_a_line_of_code_stays_in_its_field(goto, library, monkeypatch):
+    def log(book):
+        return format_html("<pre>{}</pre>", "a line of a log " * 8)
+
+    model_admin = django_admin.site._registry[Book]
+    monkeypatch.setattr(model_admin, "readonly_fields", [log])
+    monkeypatch.setattr(model_admin, "fieldsets", [(None, {"fields": ["title", log]})])
+    monkeypatch.setattr(model_admin, "prepopulated_fields", {})
+    page = goto(f"library/book/{library.pk}/change/")
+    page.set_viewport_size({"width": 390, "height": 700})
+    page.reload()
+    assert width_of_page(page) == 390
+
+
 def test_an_address_of_a_tab_with_inlines(goto, library):
     customer = Customer.objects.create(name="Hana", email="hana@example.com", joined="2026-01-01")
     for number in range(12):
@@ -313,7 +327,8 @@ def test_labels_in_a_row_of_a_list(goto, library, monkeypatch):
     assert style(row, "backgroundColor") in style(label, "backgroundImage")
     page.locator("h1").first.hover()
     assert style(row, "backgroundColor") in style(label, "backgroundImage")
-    row.evaluate("row => { row.classList.remove('selected'); row.classList.add('dragging'); }")
+    row.evaluate("row => row.classList.add('dragging')")
+    row.locator("th").hover()
     assert style(row, "backgroundColor") in style(label, "backgroundImage")
 
 
@@ -342,29 +357,49 @@ def test_long_buttons_on_a_phone(goto, library, width):
     assert width_of_page(page) == width
 
 
-@pytest.mark.parametrize("name", ["Send this message to everybody who has bought it", LONG])
-def test_a_long_button_of_a_dialog_on_a_phone(goto, library, name):
-    page = goto()
-    page.set_viewport_size({"width": 390, "height": 700})
+def dialog_with(page, name: str, width: int):
+    """Opens a dialog with a button of this name, and returns the button."""
+    page.set_viewport_size({"width": width, "height": 700})
     page.reload()
     page.evaluate(
         """name => {
             const dialog = document.createElement('dialog');
-            dialog.innerHTML = `<form><p>Text</p><footer>
+            dialog.id = 'action-dialog';
+            dialog.innerHTML = `<header><h2>Text</h2></header><section>Text</section><footer>
                 <button type="button" class="outlined">Abbrechen</button>
-                <button type="submit">${name}</button></footer></form>`;
+                <button type="submit">${name}</button></footer>`;
             document.body.append(dialog);
             dialog.showModal();
         }""",
         name,
     )
-    dialog = page.get_by_role("dialog")
-    cancel, send = (dialog.get_by_role("button").nth(number).bounding_box() for number in (0, 1))
+    return page.get_by_role("dialog").get_by_role("button").last
+
+
+@pytest.mark.parametrize("name", ["Send this message to everybody who has bought it", LONG])
+def test_a_long_button_of_a_dialog_on_a_phone(goto, library, name):
+    page = goto()
+    send = dialog_with(page, name, width=390)
+    cancel = page.get_by_role("button", name="Abbrechen")
+    for button in (cancel, send):
+        assert button.evaluate("button => button.scrollWidth <= button.clientWidth")
+    cancel, send = cancel.bounding_box(), send.bounding_box()
     assert cancel["x"] >= 0
     assert cancel["x"] + cancel["width"] <= send["x"] or cancel["y"] + cancel["height"] <= send["y"]
     assert send["x"] + send["width"] <= 390
-    for button in dialog.get_by_role("button").all():
-        assert button.evaluate("button => button.scrollWidth <= button.clientWidth")
+
+
+@pytest.mark.parametrize("name", ["Benachrichtigung senden", "Enregistrer les modifications"])
+def test_words_in_a_button_of_a_dialog_stay_whole(goto, library, name):
+    page = goto()
+    send = dialog_with(page, name, width=320)
+    lines_of_words = """button => [...button.firstChild.data.matchAll(/\\S+/g)].map(({ 0: word, index }) => {
+        const range = document.createRange();
+        range.setStart(button.firstChild, index);
+        range.setEnd(button.firstChild, index + word.length);
+        return new Set([...range.getClientRects()].map(({ top }) => top)).size;
+    })"""
+    assert set(send.evaluate(lines_of_words)) == {1}
 
 
 def test_choices_that_differ_at_the_end(goto, library):

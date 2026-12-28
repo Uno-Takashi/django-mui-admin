@@ -158,3 +158,31 @@ def test_a_menu_is_never_seen_at_another_place(goto):
     expect(menu).to_have_css("opacity", "1")
     assert page.evaluate("opacityBefore") == "0"
     assert menu.bounding_box()["x"] > 900
+
+
+def test_an_open_menu_follows_its_button(goto):
+    page = goto()
+    page.set_viewport_size({"width": 1280, "height": 400})
+    page.locator("#content").evaluate("""content => {
+        const place = document.createElement('div');
+        place.className = 'dropdown';
+        place.innerHTML = `<button type="button" popovertarget="own">Own menu</button>
+            <div popover id="own"><div role="menu"><a role="menuitem" href="#x">Item</a></div></div>`;
+        content.prepend(place);
+        content.style.paddingBlockEnd = '100rem';
+    }""")
+    button, menu = page.get_by_role("button", name="Own menu"), page.locator("#own")
+    button.click()
+    expect(menu).to_have_css("opacity", "1")
+    distance = menu.bounding_box()["y"] - button.bounding_box()["y"]
+    page.mouse.move(700, 300)
+    page.mouse.wheel(0, 60)
+    page.wait_for_function(
+        """distance => {
+            const top = (element) => element.getBoundingClientRect().top;
+            return scrollY > 30 && Math.abs(top(own) - top(own.previousElementSibling) - distance) < 1;
+        }""",
+        arg=distance,
+    )
+    page.locator("#nav-sidebar a").first.focus()
+    expect(menu).to_be_hidden()

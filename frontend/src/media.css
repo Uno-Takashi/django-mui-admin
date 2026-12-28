@@ -23,6 +23,9 @@
   .selector :is(.selector-available, .selector-chooser) {
     display: none !important;
   }
+  .selector {
+    display: block;
+  }
   select[multiple] {
     block-size: auto;
     max-block-size: none;

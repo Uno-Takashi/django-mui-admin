@@ -215,14 +215,13 @@ fieldset.module {
   overflow-wrap: anywhere;
   white-space: pre-line;
 
+  pre {
+    white-space: pre-wrap;
+  }
   /* A column gets room for its longest word, so that no number breaks, but not for a long address. */
   td & {
     max-inline-size: 20rem;
     overflow-wrap: break-word;
-
-    pre {
-      white-space: pre-wrap;
-    }
   }
   .form-field > & {
     font-size: var(--text-large);

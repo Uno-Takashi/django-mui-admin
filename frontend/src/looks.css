@@ -78,8 +78,8 @@
     overflow-wrap: anywhere;
     white-space: normal;
   }
-  dialog footer > [type="button"]:not(:only-child) {
-    flex-shrink: 0;
+  dialog footer {
+    flex-wrap: wrap;
   }
 }
 /* Two of the colours are too light for text on a page, and the first one is so under the pointer. */

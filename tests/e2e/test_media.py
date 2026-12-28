@@ -260,6 +260,8 @@ def test_only_the_chosen_values_of_two_lists_are_printed(goto, library):
     page.emulate_media(media="print")
     expect(page.locator(".selector-available")).to_be_hidden()
     expect(page.locator(".selector-chosen")).to_be_visible()
+    widths = [page.locator(part).bounding_box()["width"] for part in (".selector", ".selector-chosen")]
+    assert widths[0] == widths[1]
 
 
 def test_a_printed_table_leaves_its_card(goto, monkeypatch):

@@ -10,6 +10,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.core import checks
 from django.core.exceptions import FieldDoesNotExist, ValidationError
 from django.core.paginator import Page, Paginator
+from django.core.validators import MinValueValidator
 from django.db.models import Max, Model, QuerySet
 from django.forms.formsets import DEFAULT_MAX_NUM
 from django.http import HttpRequest
@@ -59,7 +60,9 @@ class PaginatedFormSetMixin:
     def get_queryset(self) -> QuerySet:
         if not hasattr(self, "_page_queryset"):
             queryset = self._ordered_queryset()
-            if self.is_bound:
+            if self.is_bound and queryset.query.is_sliced:
+                self._page_queryset = queryset
+            elif self.is_bound:
                 # Exactly the rows of the submitted page, even if others came or went since.
                 self._page_queryset = queryset.filter(pk__in=self._posted_keys())
             else:
@@ -102,9 +105,18 @@ class OrderedFormSetMixin:
         name = self.ordering_field
         positions = [getattr(form.instance, name) for form in self.initial_forms]
         # The objects on other pages too
-        positions.append(self._siblings().order_by().aggregate(last=Max(name))["last"])
+        positions.append(self._siblings().aggregate(last=Max(name))["last"])
         known = [position for position in positions if position is not None]
-        return self._after(max(known)) if known else getattr(obj, name) or 0
+        return self._after(max(known)) if known else self._first(obj)
+
+    def _first(self, obj: Model) -> Any:
+        """The default of the field, or the smallest number from 0 that it takes."""
+        value = getattr(obj, self.ordering_field)
+        if value is not None and not hasattr(value, "resolve_expression"):
+            return value
+        field = self.model._meta.get_field(self.ordering_field)
+        least = [check.limit_value for check in field.validators if isinstance(check, MinValueValidator)]
+        return field.to_python(max([0, *(limit() if callable(limit) else limit for limit in least)]))
 
     def _after(self, position: Any) -> Any:
         field = self.model._meta.get_field(self.ordering_field)
