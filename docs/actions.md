@@ -69,6 +69,8 @@ Each entry of `permissions` has to hold. It is one of:
 An action without `permissions` is for everyone who may view or change the model. Buttons next to Save are only for those who
 may change the object.
 
+For Django's own `actions`, where the decorator works too, Django checks them: only names of methods, of which one has to hold.
+
 Permissions are checked when the button is shown and again when the action runs. For the buttons on rows they are checked without
 an object, so that a list costs no query per row; when the action runs, `obj` is there.
 

@@ -229,7 +229,9 @@ def page_url(cl: Any, number: int) -> str:
 @register.inclusion_tag("mui_admin/helpers/row_tools.html")
 def row_tools(cl: Any, index: int) -> dict[str, Any]:
     """The handle to move a row and the button that opens its sections."""
-    return {"cl": cl, "row": index, "object": cl.result_list[index]}
+    # Since Django 6.1 the row of an object that the user may not change has no fields.
+    movable = cl.mui.draggable and cl.mui.ordering_field in cl.formset.forms[index].fields
+    return {"cl": cl, "row": index, "object": cl.result_list[index], "movable": movable}
 
 
 @register.inclusion_tag("mui_admin/helpers/row_sections.html")

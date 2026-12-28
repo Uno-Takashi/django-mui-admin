@@ -1,5 +1,5 @@
 {% extends "admin/base_site.html" %}
-{% load i18n admin_urls mui_admin %}
+{% load i18n l10n admin_urls mui_admin %}
 
 {% block breadcrumbs %}
 <ol class="breadcrumbs">
@@ -37,15 +37,22 @@
     </div>
     <div class="changelist-footer">
       <nav class="paginator" aria-label="{% blocktranslate with name=opts.verbose_name %}Pagination {{ name }} entries{% endblocktranslate %}">
+        {% if action_list.paginator.is_infinite %}
+        <ul class="pages">
+          {% if action_list.has_previous %}<li><a href="?{{ page_var }}={{ action_list.previous_page_number|unlocalize }}" rel="prev" class="button text small">{% icon "chevron_left" "flips" %}{% translate 'Previous page' %}</a></li>{% endif %}
+          {% if action_list.has_next %}<li><a href="?{{ page_var }}={{ action_list.next_page_number|unlocalize }}" rel="next" class="button text small">{% translate 'Next page' %}{% icon "chevron_right" "flips end" %}</a></li>{% endif %}
+        </ul>
+        {% else %}
         <span class="paginator-count">{{ action_list.paginator.count }} {% blocktranslate count counter=action_list.paginator.count %}entry{% plural %}entries{% endblocktranslate %}</span>
         {% if pagination_required %}
         <ul class="pages">
           {% for i in page_range %}
           {% if i == action_list.paginator.ELLIPSIS %}<li aria-hidden="true"><span class="paginator-gap">{{ i }}</span></li>
           {% elif i == action_list.number %}<li><a href="" aria-current="page">{{ i }}</a></li>
-          {% else %}<li><a href="?{{ page_var }}={{ i }}">{{ i }}</a></li>{% endif %}
+          {% else %}<li><a href="?{{ page_var }}={{ i|unlocalize }}">{{ i }}</a></li>{% endif %}
           {% endfor %}
         </ul>
+        {% endif %}
         {% endif %}
       </nav>
     </div>

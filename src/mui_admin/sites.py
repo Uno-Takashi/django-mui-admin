@@ -2,11 +2,13 @@ from collections.abc import Callable
 from typing import Any
 
 from django.contrib.admin import AdminSite
+from django.contrib.auth.decorators import login_not_required
 from django.contrib.auth.views import RedirectURLMixin
 from django.http import HttpRequest, HttpResponse, HttpResponseBase
 from django.template.response import TemplateResponse
 from django.urls import URLPattern, URLResolver, path, reverse
 from django.utils.cache import patch_cache_control, patch_vary_headers
+from django.utils.decorators import method_decorator
 from django.utils.functional import cached_property
 from django.utils.module_loading import import_string
 
@@ -53,6 +55,7 @@ class MuiAdminSite(AdminSite):
 
     # Views
 
+    @method_decorator(login_not_required)
     def theme_css(self, request: HttpRequest) -> HttpResponse:
         """The colours from the settings. Public, because the login page needs it."""
         css = theme_css(self.settings_name, RequestValues(request))
@@ -84,6 +87,7 @@ class MuiAdminSite(AdminSite):
             response.context_data = function(request, response.context_data)
         return response
 
+    @method_decorator(login_not_required)
     def login(self, request: HttpRequest, extra_context: dict[str, Any] | None = None) -> HttpResponseBase:
         target = get_config(self.settings_name)["LOGIN"]["redirect_after"]
         if target and RedirectURLMixin.redirect_field_name not in request.GET:
@@ -181,7 +185,5 @@ class MuiAdminSite(AdminSite):
         """`"Production"`, or `("Production", "danger")`."""
         if not value:
             return None
-        if isinstance(value, str):
-            return {"title": value, "tone": tone(None)}
-        title, color = value
+        title, color = value if isinstance(value, list | tuple) else (value, None)
         return {"title": title, "tone": tone(color)}

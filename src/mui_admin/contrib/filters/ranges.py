@@ -132,13 +132,18 @@ class SliderNumericFilter(RangeNumericFilter):
         super().__init__(field, request, params, model, model_admin, field_path)
         self.model_admin = model_admin
 
+    @property
+    def _decimal_places(self) -> int | None:
+        """A field may leave them open from Django 6.1 on."""
+        return getattr(self.field, "decimal_places", None)
+
     @cached_property
     def bounds(self) -> tuple[Any, Any]:
         queryset = self.model_admin.get_queryset(self.request).order_by()
         found = queryset.aggregate(low=models.Min(self.parameter), high=models.Max(self.parameter))
-        if isinstance(self.field, models.DecimalField):
+        if self._decimal_places is not None:
             # SQLite calculates with floats and answers 6.90000000000000.
-            digits = decimal.Decimal(10) ** -self.field.decimal_places
+            digits = decimal.Decimal(10) ** -self._decimal_places
             return tuple(value if value is None else value.quantize(digits) for value in found.values())
         return found["low"], found["high"]
 
@@ -155,9 +160,9 @@ class SliderNumericFilter(RangeNumericFilter):
     def step(self) -> Any:
         if self.STEP:
             return self.STEP
-        if isinstance(self.field, models.DecimalField):
-            return f"{10**-self.field.decimal_places:.{self.field.decimal_places}f}"
-        return "any" if isinstance(self.field, models.FloatField) else 1
+        if (places := self._decimal_places) is not None:
+            return f"{10**-places:.{places}f}"
+        return 1 if isinstance(self.field, models.IntegerField) else "any"
 
     def has_output(self) -> bool:
         low, high = self.bounds

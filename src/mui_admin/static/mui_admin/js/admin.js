@@ -704,14 +704,20 @@
       while (next && !$('.drag-handle', next)) next = next[step];
       return next;
     };
+    // Rows that this user may not change have no handle, and keep their place between the others.
+    const between = (upper, lower) => {
+      const found = [];
+      for (let next = unit(upper).at(-1).nextElementSibling; next !== unit(lower)[0]; next = next.nextElementSibling) found.push(next);
+      return found;
+    };
     const up = (row) => {
       const above = neighbour(row, 'previousElementSibling');
-      if (above) unit(row).at(-1).after(...unit(above));
+      if (above) unit(row).at(-1).after(...between(above, row), ...unit(above));
       return above;
     };
     const down = (row) => {
       const below = neighbour(row, 'nextElementSibling');
-      if (below) unit(row)[0].before(...unit(below));
+      if (below) unit(row)[0].before(...unit(below), ...between(row, below));
       return below;
     };
     const renumber = () => {
@@ -731,11 +737,13 @@
     // After a mistake the rows come back in their old order, but with the new numbers.
     if ($('.errornote')) {
       const number = (row) => (Number(numberOf(row).value) || 0) * (isDescending ? -1 : 1);
-      const sorted = rows().sort((a, b) => number(a) - number(b));
-      const start = document.createComment('');
-      if (sorted.length) unit(rows()[0])[0].before(start);
-      start.after(...sorted.flatMap(unit));
-      start.remove();
+      const sorted = rows().sort((a, b) => number(a) - number(b)).map(unit);
+      const places = rows().map((row) => {
+        const place = document.createComment('');
+        unit(row)[0].before(place);
+        return place;
+      });
+      places.forEach((place, index) => place.replaceWith(...sorted[index]));
     }
 
     ordered.addEventListener('keydown', (event) => {

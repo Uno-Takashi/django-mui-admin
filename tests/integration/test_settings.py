@@ -4,6 +4,7 @@ import re
 
 import pytest
 from django.contrib.auth.models import Permission
+from django.utils.translation import gettext_lazy
 from example.library.models import Author, Book
 
 from mui_admin.forms import AuthenticationForm
@@ -66,6 +67,11 @@ def test_one_picture_for_both_modes(admin, configure):
 def test_environment_without_a_colour(admin, configure):
     configure(ENVIRONMENT="Production")
     assert 'class="chip" id="environment">Production</span>' in text(admin.get("/admin/"))
+
+
+def test_environment_with_a_translated_text(admin, configure):
+    configure(ENVIRONMENT=gettext_lazy("Home"))
+    assert ">Home</span>" in admin.get("/admin/", headers={"accept-language": "en"}).text
 
 
 def test_view_on_site_can_be_hidden(admin, configure):

@@ -1,6 +1,8 @@
 import datetime
 
+import django
 import pytest
+from django.contrib import admin as django_admin
 from django.utils.timezone import make_aware
 from example.shop.models import Category, Customer, Order
 from playwright.sync_api import expect
@@ -51,6 +53,30 @@ def test_move_a_row_with_the_keyboard(categories):
     expected = ["Kitchen", "Office", "Home", "Garden"]
     assert names(categories) == expected
     assert saved(categories) == expected
+
+
+@pytest.mark.skipif(django.VERSION < (6, 1), reason="Checks the permission for each row since Django 6.1")
+def test_rows_that_may_not_be_changed_keep_their_place(categories, monkeypatch):
+    model_admin = django_admin.site._registry[Category]
+    monkeypatch.setattr(model_admin, "list_editable", ["position", "name"])
+    monkeypatch.setattr(model_admin, "list_display", ["pk", "position", "name"])
+    monkeypatch.setattr(model_admin, "list_display_links", ["pk"])
+    monkeypatch.setattr(
+        model_admin, "has_change_permission", lambda request, obj=None: obj is None or obj.name != "Kitchen"
+    )
+    categories.reload()
+    rows = categories.locator("#result_list tbody tr:not(.row-errors)")
+    expect(rows.nth(1).locator(".drag-handle")).to_have_count(0)
+    categories.get_by_role("button", name="Move: Home").press("ArrowDown")
+    # An error brings the rows back, in their new order.
+    categories.locator("input[value=Garden]").fill("")
+    categories.evaluate("document.querySelector('#changelist-form').noValidate = true")
+    categories.get_by_role("button", name="Save").click()
+    expect(categories.locator(".errornote")).to_be_visible()
+    expect(rows.nth(1)).to_contain_text("Kitchen")
+    expect(rows.nth(0).locator("input[value=Office]")).to_be_visible()
+    categories.locator("input[id$=name]").last.fill("Garden")
+    assert saved(categories) == ["Office", "Kitchen", "Home", "Garden"]
 
 
 def test_an_action_asks_before_a_new_order_is_lost(categories):

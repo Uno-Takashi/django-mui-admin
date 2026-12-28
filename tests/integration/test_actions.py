@@ -402,6 +402,27 @@ def test_an_address_of_django_cannot_be_taken(option, url_path, taken):
     assert [error.id for error in errors] == (["mui_admin.E011"] if taken else [])
 
 
+@pytest.mark.parametrize(
+    ("options", "reported"),
+    [
+        ({"actions_list": ["one", {"title": "x", "items": ["two"]}]}, True),
+        ({"actions_row": ["one"], "actions_detail": ["two"]}, True),
+        ({"actions_row": ["one"], "actions_detail": ["one"]}, False),
+        ({"actions_list": ["one"], "actions_detail": ["two"]}, False),
+    ],
+)
+def test_two_actions_with_the_same_address(options, reported):
+    @action(url_path="two")
+    def one(self, request, object_id=None):
+        pass
+
+    def two(self, request, object_id=None):
+        pass
+
+    errors = own_admin(**options, one=one, two=two).check()
+    assert [error.id for error in errors] == (["mui_admin.E015"] if reported else [])
+
+
 def test_custom_urls():
     def view(request, model_admin):
         pass

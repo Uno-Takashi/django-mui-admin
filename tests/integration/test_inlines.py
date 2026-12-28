@@ -365,6 +365,18 @@ def test_forged_keys(admin, orders, customer, customer_url, key):
     assert foreign.total == 0
 
 
+def test_the_largest_number_of_rows_counts_all_pages(admin, orders, customer_url, option):
+    count = Order.objects.count()
+    for more in (0, 2):
+        option(shop.OrderInline, max_num=count + more, extra=5)
+        for number in (1, 2, 3):
+            response = admin.get(f"{customer_url}?orders-page={number}")
+            [formset] = [
+                i.formset for i in response.context["inline_admin_formsets"] if i.formset.prefix == "orders"
+            ]
+            assert len(formset.extra_forms) == more
+
+
 def test_new_rows_go_behind_the_last_page(admin, order, order_url, option):
     option(shop.OrderLineInline, per_page=2)
     pen = Product.objects.create(name="Pen", sku="pen", price=1)
@@ -504,6 +516,35 @@ def test_generic_inline(admin, order):
     assert admin.post(url, form_data(admin.get(url), **new)).status_code == 302
     assert Attachment.objects.get().target == product
     assert '<span class="sr-only">Manual</span>' in group(admin.get(url), prefix)
+
+
+@pytest.fixture
+def clients_with_a_key(monkeypatch):
+    """Like a model whose key is a UUID, a new customer has one before it is saved."""
+    monkeypatch.setattr(Customer._meta.pk, "_get_default", lambda: 4711, raising=False)
+    monkeypatch.setattr(Customer._meta.pk, "default", 4711)
+
+
+def test_a_new_object_has_no_rows_yet(admin, order, clients_with_a_key, monkeypatch):
+    class Lines(LinesWithoutKey):
+        show_count = True
+
+        def get_form_queryset(self, customer):
+            return OrderLine.objects.all()
+
+    monkeypatch.setattr(django_admin.site._registry[Customer], "inlines", [Lines])
+    page = group(admin.get("/admin/shop/customer/add/"), "shop-orderline")
+    assert 'name="shop-orderline-INITIAL_FORMS" value="0"' in page
+    assert "Teapot</" not in page.split("<select")[0]
+    assert 'class="badge"' not in page
+
+
+def test_a_row_that_someone_else_has_deleted(admin, order, order_url, monkeypatch):
+    monkeypatch.setattr(django_admin.site._registry[Order], "inlines", [LinesWithoutKey])
+    data = form_data(admin.get(order_url), **{"shop-orderline-0-DELETE": "on"})
+    order.lines.first().delete()
+    assert admin.post(order_url, data).status_code in (200, 302)
+    assert products(order) == ["Lamp", "Knife"]
 
 
 def test_djangos_own_inlines_still_work(admin, order, order_url):

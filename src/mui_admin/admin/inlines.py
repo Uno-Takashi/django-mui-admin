@@ -11,6 +11,7 @@ from django.core import checks
 from django.core.exceptions import FieldDoesNotExist, ValidationError
 from django.core.paginator import Page, Paginator
 from django.db.models import Max, Model, QuerySet
+from django.forms.formsets import DEFAULT_MAX_NUM
 from django.http import HttpRequest
 
 
@@ -19,6 +20,11 @@ class PaginatedFormSetMixin:
 
     request: HttpRequest
     per_page: int
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        if not self.is_bound and self.max_num != DEFAULT_MAX_NUM:
+            self.max_num = max(self.max_num - self.page.paginator.count + len(self.page), 0)
 
     @property
     def page_parameter(self) -> str:

@@ -283,6 +283,14 @@ def test_slider_steps(admin, shop, option):
     assert 'step="1"' in text(admin.get(PRODUCTS))
 
 
+def test_slider_for_numbers_with_any_number_of_places(admin, shop, option, monkeypatch):
+    """Since Django 6.1 a `DecimalField` may leave its places open."""
+    option(Product, list_filter=[("price", filters.SliderNumericFilter)])
+    monkeypatch.setattr(Product._meta.get_field("price"), "decimal_places", None)
+    page = text(admin.get(PRODUCTS))
+    assert re.search(r'name="price_from" value="1\.250*" min="1\.250*" max="30\.?0*" step="any"', page)
+
+
 @pytest.mark.parametrize(
     ("field", "step", "end"), [("stock", 5, "10"), ("price", "2.5", "31.25"), ("price", 0.25, "30.00")]
 )

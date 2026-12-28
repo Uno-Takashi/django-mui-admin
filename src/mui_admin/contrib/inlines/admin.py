@@ -61,6 +61,8 @@ class NonrelatedFormSet(BaseModelFormSet):
 
     def _check_deletion(self, obj: Model) -> None:
         """The same as in Django's inlines: a message instead of an exception for protected objects."""
+        if obj._state.adding:  # Someone else has deleted it.
+            return
         collector = NestedObjects(using=router.db_for_write(type(obj)))
         collector.collect([obj])
         if not collector.protected:
@@ -153,7 +155,7 @@ class NonrelatedInlineMixin:
             def __init__(self, *args: Any, **kwargs: Any) -> None:
                 self.inline = inline
                 parent = kwargs.get("instance")
-                if may_view and parent is not None and parent.pk is not None:
+                if may_view and parent is not None and not parent._state.adding:
                     queryset = inline.get_form_queryset(parent)
                     kwargs["queryset"] = queryset.order_by(*ordering) if ordering else queryset
                 else:
