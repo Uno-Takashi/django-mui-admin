@@ -4,8 +4,9 @@ import re
 
 import pytest
 from django.contrib.admin import site
-from example.library.models import Book
+from example.library.models import Book, Genre
 from example.shop import data
+from example.shop.models import Order
 from playwright.sync_api import expect
 
 # The contrast of each text with white paper, for those that do not bring their own background.
@@ -230,3 +231,34 @@ def test_the_buttons_of_a_form_do_not_cover_a_printed_page(goto, library):
     page = goto(f"library/book/{library.pk}/change/")
     page.emulate_media(media="print")
     assert page.locator(".form-footer").evaluate("e => getComputedStyle(e).position") == "static"
+
+
+def test_a_printed_field_shows_all_its_values(goto, library, monkeypatch):
+    genres = [Genre.objects.create(name=f"Genre {number}") for number in range(12)]
+    library.genres.set(genres)
+    for name, value in {"filter_horizontal": [], "autocomplete_fields": ["genres"]}.items():
+        monkeypatch.setattr(site._registry[Book], name, value)
+    page = goto(f"library/book/{library.pk}/change/")
+    page.emulate_media(media="print")
+    field = page.locator("select[name=genres]")
+    expect(field).to_be_visible()
+    assert field.evaluate("list => list.scrollHeight - list.clientHeight") <= 1
+
+
+def test_a_printed_table_leaves_its_card(goto, monkeypatch):
+    data.fill()
+    names = ["number", "customer", "status", "total", "placed", "express", "due"]
+    monkeypatch.setattr(site._registry[Order], "list_display", names * 2)
+    page = goto("shop/order/")
+    page.set_viewport_size({"width": 720, "height": 1000})
+    page.emulate_media(media="print")
+    clipped = """table => {
+        const end = (box) => box.getBoundingClientRect().right;
+        const boxes = [];
+        for (let box = table.parentElement; box; box = box.parentElement) {
+            const cuts = getComputedStyle(box).overflowX !== 'visible';
+            if (cuts && end(box) < end(table)) boxes.push(box.id || box.className || box.tagName);
+        }
+        return boxes;
+    }"""
+    assert page.locator("#result_list").evaluate(clipped) == []

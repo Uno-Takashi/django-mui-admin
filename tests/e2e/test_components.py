@@ -1,3 +1,5 @@
+import time
+
 import pytest
 from django.contrib.auth import get_user_model
 from example.dashboard import dashboard
@@ -68,6 +70,73 @@ def test_a_value_without_neighbours_is_a_point(page, configure, goto):
     radius = "canvas => canvas.chart.getDatasetMeta(0).data.map(point => point.options.radius)"
     assert line.evaluate(radius)[0] > 0
     assert line.evaluate(radius)[2:] == [0, 0]
+
+
+def test_a_chart_loads_only_the_letters_it_needs(page):
+    expect(page.get_by_role("img", name="Orders by week")).to_have_attribute("data-drawn", "true")
+    fonts = "performance.getEntriesByType('resource').filter(({ name }) => name.includes('roboto')).length"
+    assert page.evaluate(fonts) == 1
+
+
+def test_the_font_of_a_chart_arrives_late(watched, configure, goto):
+    def answer(route):
+        time.sleep(0.4)
+        route.continue_()
+
+    configure(DASHBOARD_CALLBACK="example.dashboard.dashboard")
+    data.fill()
+    watched.route("**/roboto-latin.*woff2", answer)
+    watched.add_init_script("""
+        new MutationObserver((_, observer) => {
+            if (!document.querySelector('canvas[data-drawn]')) return;
+            window.fontWasThere = document.fonts.check('12px Roboto', 'a');
+            observer.disconnect();
+        }).observe(document, { subtree: true, childList: true, attributes: true });
+    """)
+    page = goto()
+    expect(page.get_by_role("img", name="Orders by week")).to_have_attribute("data-drawn", "true")
+    assert page.evaluate("fontWasThere")
+
+
+def test_a_stylesheet_that_arrives_late(watched, configure, goto):
+    """Safari does not wait for it before it runs the script."""
+
+    def answer(route):
+        time.sleep(0.4)
+        route.continue_()
+
+    navigation = [{"items": [{"title": f"Page {number}", "link": f"/{number}/"} for number in range(60)]}]
+    navigation[0]["items"].append({"title": "Start", "link": "/admin/"})
+    configure(DASHBOARD_CALLBACK="example.dashboard.dashboard", SIDEBAR={"navigation": navigation})
+    data.fill()
+    watched.route("**/mui-admin*.css", answer)
+    page = goto()
+    line = page.get_by_role("img", name="Orders by week")
+    expect(line).to_have_attribute("data-drawn", "true")
+    look = """canvas => {
+        const { ctx, width, data } = canvas.chart;
+        return [ctx.font, width === canvas.clientWidth, data.datasets[0].borderColor];
+    }"""
+    font, is_as_wide, color = line.evaluate(look)
+    assert "Roboto" in font
+    assert is_as_wide
+    assert color != "rgb(0, 0, 0)"
+    expect(page.locator("#nav-sidebar").get_by_role("link", name="Start")).to_be_in_viewport()
+
+
+def test_a_stylesheet_that_never_arrives(watched, configure, goto):
+    configure(DASHBOARD_CALLBACK="example.dashboard.dashboard")
+    data.fill()
+    watched.route(
+        "**/admin/",
+        lambda route: route.fulfill(
+            response=(answer := route.fetch()),
+            body=answer.text().replace("</head>", '<link rel="stylesheet" href="/x.css" disabled></head>'),
+        ),
+    )
+    page = goto()
+    expect(page.locator("html[data-ready]")).to_have_count(1)
+    expect(page.get_by_role("img", name="Orders by week")).to_have_attribute("data-drawn", "true")
 
 
 RADIUS = "canvas => canvas.chart.getDatasetMeta(0).data.map(point => point.options.radius)"

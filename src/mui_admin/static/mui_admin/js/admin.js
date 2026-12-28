@@ -11,6 +11,13 @@
       // Storage may be unavailable; nothing depends on it.
     }
   };
+  // For everything that measures the page. Safari does not wait for the stylesheets before it runs this script.
+  const styled = Promise.race([
+    new Promise((resolve) => addEventListener('load', resolve)), // Also when one is switched off
+    Promise.all(
+      $$('link[rel="stylesheet"]').map((link) => link.sheet ?? new Promise((resolve) => link.addEventListener('load', resolve))),
+    ),
+  ]);
 
   const setUpThemeChoice = () => {
     const markThemeChoice = () => {
@@ -140,7 +147,9 @@
 
     const sidebar = $('#nav-sidebar');
     const current = $('[aria-current="page"]', sidebar);
-    if (current) sidebar.scrollTop = current.offsetTop - sidebar.offsetTop - sidebar.clientHeight / 2;
+    styled.then(() => {
+      if (current) sidebar.scrollTop = current.offsetTop - sidebar.offsetTop - sidebar.clientHeight / 2;
+    });
     setUpNavigationFilter(sidebar);
   };
 
@@ -592,6 +601,7 @@
   const isEqual = (a, b) => {
     if (Array.isArray(a)) return a.includes(String(b));
     if (typeof a === 'boolean' && typeof b === 'string') return String(a) === b.toLowerCase();
+    if (Array.isArray(b) || (typeof b === 'boolean' && typeof a === 'string')) return isEqual(b, a);
     return String(a) === String(b) || (areNumbers(a, b) && Number(a) === Number(b));
   };
   const isLess = (a, b) => {
@@ -973,9 +983,13 @@
   const drawCharts = async () => {
     const charts = $$('canvas[data-chart]');
     if (!charts.length) return;
-    await load(charts[0].dataset.script);
+    const { fontFamily } = getComputedStyle(document.body);
+    // A canvas does not draw its texts again when their font arrives. Every script has a file, and all have the space.
+    const texts = JSON.stringify(charts.map(({ dataset }) => [JSON.parse(dataset.chart), JSON.parse(dataset.options)]));
+    const font = document.fonts.load(`12px ${fontFamily}`, texts.replaceAll(/\s/g, '')).catch(() => {});
+    await Promise.all([load(charts[0].dataset.script), font]);
     Object.assign(Chart.defaults, { animation: false, locale: root.lang });
-    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+    Chart.defaults.font.family = fontFamily;
     let drawn = charts.map(drawChart);
     document.addEventListener('mui-admin:themechange', () => {
       for (const chart of drawn) chart.destroy();
@@ -1046,8 +1060,10 @@
   keepCalendarsInSight();
   document.addEventListener('DOMContentLoaded', () => {
     setSizes();
-    drawCharts();
-    // Transitions start with the first change by the user, not while the page is set up.
-    requestAnimationFrame(() => requestAnimationFrame(() => root.toggleAttribute('data-ready', true)));
+    styled.then(() => {
+      drawCharts();
+      // Transitions start with the first change by the user, not while the page is set up.
+      requestAnimationFrame(() => requestAnimationFrame(() => root.toggleAttribute('data-ready', true)));
+    });
   });
 })();

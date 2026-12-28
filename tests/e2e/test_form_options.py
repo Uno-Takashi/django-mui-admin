@@ -125,6 +125,7 @@ class ManyFieldsForm(forms.ModelForm):
         ("main == 7", lambda page: page.locator("[name=main]").check()),
         ("agreed == true", lambda page: page.locator("[name=agreed]").select_option("True")),
         ("agreed == 'True'", lambda page: page.locator("[name=agreed]").select_option("True")),
+        ("'True' == agreed", lambda page: page.locator("[name=agreed]").select_option("True")),
         ("agreed == false", lambda page: page.locator("[name=agreed]").select_option("False")),
         ("color", lambda page: page.get_by_label("No colour").uncheck()),
     ],

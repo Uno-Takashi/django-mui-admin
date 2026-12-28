@@ -237,6 +237,22 @@ def test_a_calendar_does_not_move_the_page(goto, library):
     assert page.evaluate("scrollX") == 0
 
 
+def test_a_long_address_does_not_widen_a_column(goto, library, monkeypatch):
+    class Copies(django_admin.TabularInline):
+        model = library.copies.model
+        fields = ["place"]
+        readonly_fields = ["place"]
+
+        def place(self, copy):
+            return "https://example.com/" + "a" * 200
+
+    library.copies.create(shelf="A1")
+    monkeypatch.setattr(django_admin.site._registry[Book], "inlines", [Copies])
+    page = goto(f"library/book/{library.pk}/change/")
+    table = page.locator("#copies-group .table")
+    assert table.evaluate("table => table.scrollWidth - table.clientWidth") == 0
+
+
 def test_an_address_of_a_tab_with_inlines(goto, library):
     customer = Customer.objects.create(name="Hana", email="hana@example.com", joined="2026-01-01")
     for number in range(12):
