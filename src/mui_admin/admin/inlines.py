@@ -6,6 +6,7 @@ from django.contrib import admin
 from django.contrib.admin.utils import flatten_fieldsets
 from django.contrib.contenttypes.admin import GenericStackedInline as DjangoGenericStackedInline
 from django.contrib.contenttypes.admin import GenericTabularInline as DjangoGenericTabularInline
+from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.core.paginator import Page, Paginator
 from django.db.models import Max, Model, QuerySet
@@ -73,9 +74,16 @@ class OrderedFormSetMixin:
 
     def _siblings(self) -> QuerySet:
         """All objects of the parent. The formset's own queryset is empty for users who may only add."""
+        if hasattr(self, "inline"):  # Without a foreign key
+            return self.inline.get_form_queryset(self.instance)
         if hasattr(self, "fk"):
-            return self.model._default_manager.filter(**{self.fk.name: self.instance})
-        return self.queryset
+            parent = {self.fk.name: self.instance}
+        else:
+            content_type = ContentType.objects.get_for_model(
+                self.instance, for_concrete_model=self.for_concrete_model
+            )
+            parent = {self.ct_field.name: content_type, self.ct_fk_field.name: self.instance.pk}
+        return self.model._default_manager.using(self.queryset.db).filter(**parent)
 
 
 class InlineMixin:

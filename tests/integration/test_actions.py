@@ -382,13 +382,23 @@ def test_system_checks():
     }
 
 
-def test_an_address_of_django_cannot_be_taken():
-    @action(url_path="/delete/")
-    def remove(self, request, object_id):
+@pytest.mark.parametrize(
+    ("option", "url_path", "taken"),
+    [
+        ("actions_detail", "/delete/", True),
+        ("actions_row", "history", True),
+        ("actions_list", "add", True),
+        ("actions_list", "history", False),
+        ("actions_submit_line", "delete", False),
+    ],
+)
+def test_an_address_of_django_cannot_be_taken(option, url_path, taken):
+    @action(url_path=url_path)
+    def own(self, request, object_id=None):
         pass
 
-    [error] = own_admin(actions_detail=["remove"], remove=remove).check()
-    assert error.id == "mui_admin.E011"
+    errors = own_admin(**{option: ["own"]}, own=own).check()
+    assert [error.id for error in errors] == (["mui_admin.E011"] if taken else [])
 
 
 def test_custom_urls():
