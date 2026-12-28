@@ -60,7 +60,7 @@ were built far enough to measure them.
 | | 1. Render every component, keep Emotion's rules | 2. Write CSS against Material UI's variables | 3. Take the rules apart, write only the fields |
 |---|---|---|---|
 | Look | Exact, but only with the elements of React: a text field needs six, Django has one | As good as the eye that wrote it | Exact for parts of one element, checked by pictures for the others |
-| Size | 218 kB (13 kB compressed) for 32 examples: one full set of rules for each combination of variant, size and colour | Small | 25 kB (3.6 kB compressed) for 30 components in all combinations |
+| Size | 218 kB (13 kB compressed) for 31 examples: one full set of rules for each combination of variant, size and colour | Small | 25 kB (3.6 kB compressed) for 30 components in all combinations |
 | Update of Material UI | A new file with other class names; what changed cannot be read | Nothing happens; somebody has to notice | The generated file changes, and the diff shows which value |
 | Django's own markup | Needs new templates for every widget | Fits | Fits: the rules are written for selectors, not for classes |
 
@@ -73,7 +73,7 @@ attributes and pseudo-classes. `frontend/mui/parts.mjs` is the list of the parts
 Text fields, selects, check boxes, radio buttons, switches and sliders are written by hand (`frontend/src/controls.css`), with
 the values of Material UI. The shapes of check boxes and radio buttons come from its icons (`frontend/mui/shapes.mjs`).
 
-**Check**: `frontend/mui/looks.mjs` puts 32 real components and the same parts of the theme on two pages.
+**Check**: `frontend/mui/looks.mjs` puts 31 real components and the same parts of the theme on two pages.
 `tests/e2e/test_looks.py` compares their pictures in light and dark, in three browsers. In Chromium 21 of them do not differ
 in a single pixel, and none in more than 0.3 percent: the label of a field is scaled down by a transform there and set in
 a smaller size here.
