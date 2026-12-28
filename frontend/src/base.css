@@ -1,0 +1,42 @@
+/* A small reset, after Material UI's CssBaseline. The content of a project keeps the margins of the browser. */
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-font-smoothing: antialiased;
+  text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  color: var(--foreground);
+  background-color: var(--background);
+}
+:where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd, ul, ol, pre, fieldset):where(:not(.contents *)) {
+  margin: 0;
+}
+:where(img, svg, canvas, video) {
+  max-inline-size: 100%;
+  vertical-align: middle;
+}
+table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+:where(button, input, select, textarea) {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+:where(b, strong) {
+  font-weight: 500;
+}
+:where(a) {
+  color: var(--primary);
+  text-decoration-color: oklch(from currentColor l c h / 0.4);
+}
+:where(summary) {
+  cursor: pointer;
+}

@@ -1,0 +1,19 @@
+/* The whole stylesheet: a reset, the rules that come from Material UI, and the theme. A project's stylesheet, which is
+   in no layer, wins over all of them. */
+@layer base, mui, admin;
+
+@import "./generated/fonts.css";
+@import "./base.css" layer(base);
+@import "./generated/mui.css" layer(mui);
+@import "./tokens.css" layer(admin);
+@import "./controls.css" layer(admin);
+@import "./looks.css" layer(admin);
+@import "./frame.css" layer(admin);
+@import "./lists.css" layer(admin);
+@import "./forms.css" layer(admin);
+@import "./widgets.css" layer(admin);
+@import "./pages.css" layer(admin);
+@import "./components.css" layer(admin);
+@import "./bridge.css" layer(admin);
+@import "./media.css" layer(admin);
+@import "./select2.css";
