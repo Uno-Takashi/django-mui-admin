@@ -1,0 +1,77 @@
+/* Deletion, history and account pages. */
+
+.delete-confirmation .card {
+  > section + section {
+    margin-block-start: var(--space-5);
+  }
+  h2 {
+    margin-block-end: var(--space-2);
+    font-size: var(--text-large);
+  }
+  ul:not(.delete-summary) {
+    padding-inline-start: var(--space-5);
+  }
+  form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block-start: var(--space-6);
+  }
+}
+.delete-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+
+  > li {
+    padding: var(--space-1) var(--space-3);
+    background-color: var(--selected);
+    border-radius: var(--radius-full);
+  }
+}
+#change-history {
+  background: var(--mui-overlays-1, none), var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--mui-shadows-1);
+
+  th[scope="row"] {
+    inline-size: 1px;
+    white-space: nowrap;
+  }
+  .table > table > tbody > tr:last-child > * {
+    border-block-end: 1px solid var(--border);
+  }
+}
+.form-intro {
+  margin-block-end: var(--space-4);
+  color: var(--muted-foreground);
+}
+/* The fields of a short form in a card or a dialog */
+.fieldset,
+#action-dialog-form {
+  display: grid;
+  gap: var(--space-6);
+  min-inline-size: 0;
+}
+.fieldset {
+  padding-block-start: var(--space-2);
+}
+/* Choice between a password and none, for users */
+.messagelist.unusable-password {
+  margin: 0;
+  color: var(--warning);
+}
+body.outside #content {
+  p {
+    color: var(--muted-foreground);
+  }
+  form {
+    display: grid;
+    gap: var(--space-5);
+  }
+  p > .button {
+    inline-size: 100%;
+  }
+}

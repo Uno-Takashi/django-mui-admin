@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The theme</title>
+<link rel="stylesheet" href="/static/mui_admin/css/mui-admin.css">
+<style>
+  body { margin: 0; }
+  [data-specimen] { box-sizing: border-box; inline-size: 34rem; padding: 1.5rem; }
+  .specimen-row { display: flex; align-items: center; gap: 0.5rem; }
+  .specimen-stack { display: grid; gap: 0.5rem; }
+  .specimen-stack > * { min-block-size: 1.5rem; margin: 0; }
+
+  dialog { position: static; inline-size: auto; max-inline-size: none; }
+  [popover].specimen-menu { display: block; position: static; inline-size: 200px; margin: 0; }
+  #sidebar.specimen-drawer { inline-size: 240px; }
+  .specimen-drawer nav { padding: 0; }
+  #header { position: static; }
+  .dropdown { display: block; }
+  .pages.specimen-start, .breadcrumbs { margin: 0; }
+  textarea { resize: none; }
+</style>
+</head>
+<body>
+<section data-specimen="button-contained"><div class="specimen-row"><button type="button">Save</button><button type="button" data-variant="secondary">Save</button><button type="button" data-variant="success">Save</button><button type="button" data-variant="danger">Save</button><button type="button" data-variant="warning">Save</button><button type="button" data-variant="info">Save</button></div></section>
+<section data-specimen="button-outlined"><div class="specimen-row"><button type="button" class="outlined">Save</button><button type="button" class="outlined" data-variant="secondary">Save</button><button type="button" class="outlined" data-variant="success">Save</button><button type="button" class="outlined" data-variant="danger">Save</button></div></section>
+<section data-specimen="button-text"><div class="specimen-row"><button type="button" class="text">Save</button><button type="button" class="text" data-variant="secondary">Save</button><button type="button" class="text" data-variant="success">Save</button><button type="button" class="text" data-variant="danger">Save</button></div></section>
+<section data-specimen="button-sizes"><div class="specimen-row"><button class="outlined small">Save</button><button class="outlined">Save</button><button class="outlined large">Save</button></div></section>
+<section data-specimen="button-icon"><div class="specimen-row"><button type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>Add</button><button type="button" disabled>Save</button></div></section>
+<section data-specimen="icon-button"><div class="specimen-row"><button class="icon-button small"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z"/></svg></button><button class="icon-button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z"/></svg></button></div></section>
+<section data-specimen="chip"><div class="specimen-row"><span class="chip">Paid</span><span class="chip" data-variant="primary">Paid</span><span class="chip" data-variant="secondary">Paid</span><span class="chip" data-variant="success">Paid</span><span class="chip" data-variant="danger">Paid</span><span class="chip" data-variant="warning">Paid</span><span class="chip" data-variant="info">Paid</span><span class="chip" data-variant="outline">Paid</span></div></section>
+<section data-specimen="text-field"><div class="form-field"><label for="f">Title</label><div class="control"><input id="f" value="Emma"></div><div class="help">As on the cover</div></div></section>
+<section data-specimen="text-field-error"><div class="form-field errors"><label for="f">Title</label><div class="control"><input id="f" value="Emma" aria-invalid="true"></div><div class="field-errors">Too short</div></div></section>
+<section data-specimen="text-area"><div class="form-field"><label for="f">Title</label><div class="control"><textarea id="f" rows="3">Emma
+Woodhouse</textarea></div></div></section>
+<section data-specimen="select"><div class="form-field"><label for="f">Title</label><div class="control"><select id="f"><option>Emma</option></select></div></div></section>
+<section data-specimen="checkbox"><div class="specimen-stack"><div class="choices"><label><input type="checkbox" checked> Active</label></div><div class="choices"><label><input type="checkbox"> Active</label></div></div></section>
+<section data-specimen="radio"><div class="specimen-stack"><div class="choices"><label><input type="radio" name="a" checked> Active</label></div><div class="choices"><label><input type="radio" name="b"> Active</label></div></div></section>
+<section data-specimen="switch"><div class="specimen-row"><input type="checkbox" role="switch" checked><input type="checkbox" role="switch"></div></section>
+<section data-specimen="slider"><input type="range" min="0" max="100" value="40" style="--part: 0.4"></section>
+<section data-specimen="tabs"><div role="tablist"><button type="button" role="tab" aria-selected="true">Book</button><button type="button" role="tab" aria-selected="false">Sale</button></div></section>
+<section data-specimen="table"><div class="paper"><div class="table results"><table><thead><tr><th>Title</th><th>Price</th></tr></thead><tbody><tr><td>Emma</td><td>10.00</td></tr><tr class="selected"><td>Dracula</td><td>8.00</td></tr></tbody></table></div></div></section>
+<section data-specimen="alert-success"><div role="alert" data-variant="success"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2m0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8"/></svg><strong>The book was saved.</strong></div></section>
+<section data-specimen="alert-info"><div role="alert" data-variant="info"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2m0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8"/></svg><strong>The book was saved.</strong></div></section>
+<section data-specimen="alert-warning"><div role="alert" data-variant="warning"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2m0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8"/></svg><strong>The book was saved.</strong></div></section>
+<section data-specimen="alert-error"><div role="alert" data-variant="danger"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2m0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8"/></svg><strong>The book was saved.</strong></div></section>
+<section data-specimen="dialog"><dialog id="action-dialog" open><header><h2>Delete the book?</h2><p>Its copies go with it.</p></header><section></section>
+<footer><button class="text">Cancel</button><button class="text" data-variant="danger">Delete</button></footer></dialog></section>
+<section data-specimen="menu"><div class="dropdown"><div popover class="specimen-menu" role="menu"><a role="menuitem" aria-current="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z"/></svg>Change</a><a role="menuitem"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>Copy</a></div></div></section>
+<section data-specimen="app-bar"><header id="header"><button class="icon-button" id="toggle-nav-sidebar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></button><span class="brand"><span class="brand-text"><strong>Bookshop</strong></span></span></header></section>
+<section data-specimen="drawer"><div id="sidebar" class="specimen-drawer"><nav id="nav-sidebar"><div role="group"><h3>Library</h3><ul><li><a href="#" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Home</span></a></li><li><a href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z"/></svg><span>Books</span></a></li></ul></div></nav></div></section>
+<section data-specimen="pagination"><nav class="paginator"><ul class="pages specimen-start"><li><a href="#">1</a></li><li><a href="#" aria-current="page">2</a></li><li><a href="#">3</a></li><li><a href="#">4</a></li><li><a href="#">5</a></li></ul></nav></section>
+<section data-specimen="breadcrumbs"><ol class="breadcrumbs"><li><a href="#">Home</a></li><li><a href="#">Library</a></li><li><span aria-current="page">Books</span></li></ol></section>
+<section data-specimen="card"><div class="card"><header><h2>Revenue</h2><p>All orders</p></header></div></section>
+<section data-specimen="progress"><div class="progress" role="progressbar" data-tone="primary"><svg width="100%" height="100%" aria-hidden="true"><rect x="0%" width="40%" height="100%"></rect></svg></div></section>
+<section data-specimen="avatar"><span class="avatar">A</span></section>
+<section data-specimen="search"><div class="search-field"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14"/></svg><input type="text" value="Emma"></div></section>
+</body>
+</html>

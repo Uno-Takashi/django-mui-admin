@@ -1,0 +1,82 @@
+/* Short names for Material UI's variables, and what Material UI has no variable for. */
+:root {
+  --font-family: Roboto, Helvetica, Arial, sans-serif;
+
+  --background: var(--mui-palette-background-default);
+  --foreground: var(--mui-palette-text-primary);
+  --muted-foreground: var(--mui-palette-text-secondary);
+  --card: var(--mui-palette-background-paper);
+  --border: var(--mui-palette-divider);
+  --input: oklch(from var(--mui-palette-common-onBackground) l c h / 0.23);
+  --hover: var(--mui-palette-action-hover);
+  --selected: var(--mui-palette-action-selected);
+  --selected-primary: oklch(from var(--mui-palette-primary-main) l c h / var(--mui-palette-action-selectedOpacity));
+  --primary: var(--mui-palette-primary-main);
+  --primary-foreground: var(--mui-palette-primary-contrastText);
+  --ring: var(--mui-palette-primary-main);
+  /* What a label on a frame has to cover: the page, or a paper with its overlay */
+  --behind: var(--background);
+
+  /* Colours of text. Two of Material UI's colours are too light for it, so these are the ones of its alerts. */
+  --danger: var(--mui-palette-error-main);
+  --success: var(--mui-palette-success-main);
+  --warning: var(--mui-palette-Alert-warningColor);
+  --info: var(--mui-palette-Alert-infoColor);
+
+  /* Series of charts. Checked for colour blindness between neighbours, and against the light and the dark card. */
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+  --chart-4: #f2a600;
+  --chart-5: #ee7fac;
+  --chart-6: #008a17;
+  --chart-7: #6a4ce2;
+  --chart-8: #ec4647;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --radius: var(--mui-shape-borderRadius);
+  --radius-full: 9999px;
+
+  --text-large: 1rem;
+  --text-normal: 0.875rem;
+  --text-small: 0.75rem;
+
+  --transition: 225ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  --header-height: 3.5rem;
+  --sidebar-width: 15rem;
+  --control-height: 2.5rem;
+  --card-padding: 1rem;
+  --arrow-down: url("../img/arrow-down.svg");
+
+  @media (width >= 37.5rem) {
+    --header-height: 4rem;
+  }
+  @media (width > 768px) {
+    --card-padding: 1.5rem;
+  }
+}
+:root.dark {
+  --chart-1: #338ced;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
+  --chart-4: #d28e05;
+  --chart-5: #e24d8b;
+  --chart-6: #0aac23;
+  --chart-7: #9887ef;
+  --chart-8: #eb6263;
+  --arrow-down: url("../img/arrow-down-dark.svg");
+
+  /* Papers above others are lighter, and so is a row under the pointer. */
+  :is(dialog, [popover], .table) {
+    --danger: color-mix(in oklch, var(--mui-palette-error-light), #fff 30%);
+  }
+}
