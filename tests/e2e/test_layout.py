@@ -54,6 +54,7 @@ def test_every_button_of_the_header_can_be_reached(goto, configure, width, title
     configure(ENVIRONMENT=title, SHOW_LANGUAGES=True)
     page = goto()
     page.set_viewport_size({"width": width, "height": 700})
+    page.reload()
     buttons = page.locator("#header button:visible")
     assert buttons.count() == 5
     for button in buttons.all():
