@@ -160,7 +160,7 @@
   display: flex;
   block-size: 4px;
   overflow: hidden;
-  background-color: var(--mui-palette-LinearProgress-primaryBg);
+  background-color: color-mix(in oklch, var(--part-color), var(--progress-tint));
 
   &[role="img"] {
     block-size: 8px;

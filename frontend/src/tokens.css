@@ -56,6 +56,7 @@
   --control-height: 2.5rem;
   --card-padding: 1rem;
   --arrow-down: url("../img/arrow-down.svg");
+  --progress-tint: #fff 62%;
 
   @media (width >= 37.5rem) {
     --header-height: 4rem;
@@ -74,6 +75,7 @@
   --chart-7: #9887ef;
   --chart-8: #eb6263;
   --arrow-down: url("../img/arrow-down-dark.svg");
+  --progress-tint: #000 50%;
 
   /* Papers above others are lighter, and so is a row under the pointer. */
   :is(dialog, [popover], .table) {

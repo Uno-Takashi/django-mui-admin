@@ -1,0 +1,13 @@
+{% load mui_admin %}
+{% if dropdown.items or dropdown.content %}
+<div class="dropdown display-dropdown">
+  <button type="button" form="" class="text small" popovertarget="{{ id }}" aria-expanded="false">{{ dropdown.title }}{% icon "unfold_more" "end" %}</button>
+  <div popover id="{{ id }}"{% if dropdown.max_height %} data-max-height="{{ dropdown.max_height }}"{% endif %}{% if dropdown.width %} data-width="{{ dropdown.width }}"{% endif %}>
+    {% if dropdown.content %}{{ dropdown.content }}{% else %}
+    <ul class="unstyled{% if dropdown.striped %} striped{% endif %}">
+      {% for item in dropdown.items %}<li>{% if item.link %}<a href="{{ item.link }}">{{ item.title }}</a>{% else %}<span>{{ item.title }}</span>{% endif %}</li>{% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+</div>
+{% else %}{{ dropdown.title }}{% endif %}

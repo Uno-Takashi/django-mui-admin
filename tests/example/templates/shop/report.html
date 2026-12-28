@@ -1,0 +1,18 @@
+{% extends "admin/base_site.html" %}
+{% load mui_admin %}
+
+{% block content %}
+{% component "mui_admin/components/flex.html" %}
+  {% component "mui_admin/components/navigation.html" with items=periods label="Period" %}{% endcomponent %}
+  {% component "mui_admin/components/button.html" with href="?print=1" variant="default" icon="print" %}Print{% endcomponent %}
+  {% component "mui_admin/components/button.html" with icon="mail" name="send" value="1" %}Send{% endcomponent %}
+{% endcomponent %}
+{% component "mui_admin/components/card.html" with title="Goal" title_icon="flag" label="2026" %}
+  {% component "mui_admin/components/progress.html" with title="Orders" description=description value=goal color="success" %}{% endcomponent %}
+  {% component "mui_admin/components/separator.html" %}{% endcomponent %}
+  {% component "mui_admin/components/text.html" %}
+    {% component "mui_admin/components/icon.html" %}info{% endcomponent %}
+    The goal counts all orders. {% component "mui_admin/components/link.html" with href="https://example.com/" external=1 %}How we count{% endcomponent %}
+  {% endcomponent %}
+{% endcomponent %}
+{% endblock %}

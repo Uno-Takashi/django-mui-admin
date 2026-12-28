@@ -221,8 +221,15 @@ export const specimens = {
     '<div class="card"><header><h2>Revenue</h2><p>All orders</p></header></div>',
   ],
   progress: [
-    h(M.LinearProgress, { variant: 'determinate', value: 40 }),
-    '<div class="progress" role="progressbar" data-tone="primary"><svg width="100%" height="100%" aria-hidden="true"><rect x="0%" width="40%" height="100%"></rect></svg></div>',
+    ['primary', 'success', 'error', 'warning'].map((color) =>
+      h(M.LinearProgress, { key: color, variant: 'determinate', value: 40, color }),
+    ),
+    ['primary', 'success', 'danger', 'warning']
+      .map(
+        (tone) =>
+          `<div class="progress" role="progressbar" data-tone="${tone}"><svg width="100%" height="100%" aria-hidden="true"><rect x="0%" width="40%" height="100%"></rect></svg></div>`,
+      )
+      .join(''),
   ],
   avatar: [
     h(M.Avatar, { sx: { bgcolor: 'primary.main', color: 'primary.contrastText' } }, 'A'),

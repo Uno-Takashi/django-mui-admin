@@ -1,0 +1,5 @@
+{% load i18n mui_admin %}{% translate "All" as all %}
+<details class="dropdown-checkboxes">
+  <summary><span data-empty="{{ all }}">{% if chosen %}{{ chosen|join:", " }}{% else %}{{ all }}{% endif %}</span></summary>
+  {% include "admin/widgets/radio.html" %}
+</details>

@@ -1,0 +1,12 @@
+{% load i18n mui_admin %}
+{% mui_setup as setup %}
+{% if not setup.theme %}
+<div class="dropdown theme-menu">
+  <button type="button" class="icon-button" id="theme-menu-trigger" popovertarget="theme-menu" aria-haspopup="menu" aria-expanded="false" aria-label="{% translate 'Colour scheme' %}">{% icon "light_mode" "light-only" %}{% icon "dark_mode" "dark-only" %}</button>
+  <div popover id="theme-menu" role="menu" aria-labelledby="theme-menu-trigger">
+    <button type="button" role="menuitem" data-theme-choice="light">{% icon "light_mode" %}{% translate 'Light' %}{% icon "check" "chosen" %}</button>
+    <button type="button" role="menuitem" data-theme-choice="dark">{% icon "dark_mode" %}{% translate 'Dark' %}{% icon "check" "chosen" %}</button>
+    <button type="button" role="menuitem" data-theme-choice="auto">{% icon "computer" %}{% translate 'System' %}{% icon "check" "chosen" %}</button>
+  </div>
+</div>
+{% endif %}
