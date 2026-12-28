@@ -5,8 +5,11 @@ import re
 import time
 
 import pytest
+from django import VERSION
 from django.contrib import admin as django_admin
 from django.contrib.auth.models import Permission
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
 from django.test import RequestFactory
 from django.utils.timezone import make_aware
 from example.shop import admin as shop
@@ -197,6 +200,44 @@ def test_a_new_row_after_the_largest_number(admin, order, order_url):
     assert set(OrderLine.objects.filter(order=order).values_list("position", flat=True)) == {largest}
 
 
+@pytest.fixture
+def field(monkeypatch):
+    """Changes a field of a model. Django keeps what it has read of the default and the validators."""
+
+    def field(model, name, **values):
+        found = model._meta.get_field(name)
+        if "default" in values:
+            monkeypatch.setattr(found, "default", values["default"])
+            monkeypatch.setitem(found.__dict__, "_get_default", lambda: values["default"])
+        if "validators" in values:
+            monkeypatch.setitem(found.__dict__, "validators", values["validators"])
+
+    return field
+
+
+@pytest.mark.parametrize(
+    ("name", "options", "expected"),
+    [
+        ("position", {}, [0, 1]),
+        ("position", {"default": 1, "validators": [MinValueValidator(1)]}, [1, 2]),
+        ("price", {"default": 0}, [0, 1]),
+    ],
+)
+def test_the_first_rows_of_an_object(admin, order, order_url, option, field, name, options, expected):
+    field(OrderLine, name, **options)
+    fields = {"position": ["product", "quantity", "price"], "price": ["product", "quantity"]}
+    option(shop.OrderLineInline, ordering_field=name, fields=fields[name])
+    order.lines.all().delete()
+    product = Product.objects.first().pk
+    data = form_data(admin.get(order_url)) | {"lines-TOTAL_FORMS": "2"}
+    for row in ("lines-0", "lines-1"):
+        data |= {f"{row}-product": product, f"{row}-quantity": "1", f"{row}-price": "0"}
+        data[f"{row}-{name}"] = str(options.get("default", 0))
+    response = admin.post(order_url, data)
+    assert response.status_code == 302, [f.formset.errors for f in response.context["inline_admin_formsets"]]
+    assert list(order.lines.order_by("pk").values_list(name, flat=True)) == expected
+
+
 def test_a_new_row_keeps_the_position_that_it_was_given(admin, order, order_url):
     pen = Product.objects.create(name="Pen", sku="pen", price=1)
     new = {"product": pen.pk, "quantity": 1, "price": 1, "position": 7, "order": order.pk}
@@ -383,6 +424,36 @@ def test_a_forged_number_of_rows(admin, orders, customer_url):
     assert admin.post(customer_url, data).status_code in (200, 302)
     assert time.monotonic() - started < 1
     assert Order.objects.count() == len(orders)
+
+
+def test_keys_that_their_field_would_refuse(admin, orders, customer, customer_url, field):
+    """Django does not check a key that is stored."""
+
+    def refuse(key):
+        raise ValidationError("No")
+
+    field(Order, "id", validators=[refuse])
+    response = admin.post(customer_url, form_data(admin.get(customer_url), **{"orders-0-total": "77"}))
+    assert response.status_code == 302
+    assert customer.orders.filter(total=77).count() == 1
+
+
+@pytest.mark.parametrize("part", ["slice", "extra"])
+def test_pages_of_a_queryset_that_cannot_be_ordered(
+    client, subscriptions, customer_url, option, django_user_model, part
+):
+    def queryset(self, customer):
+        found = Subscription.objects.filter(email=customer.email)
+        return found.order_by("pk")[:2] if part == "slice" else found.extra(order_by=["id"])
+
+    option(shop.SubscriptionInline, get_form_queryset=queryset, per_page=5)
+    viewer = django_user_model.objects.create_user("viewer", password="x", is_staff=True)
+    names = ["view_customer", "view_subscription"]
+    viewer.user_permissions.set(Permission.objects.filter(codename__in=names))
+    client.force_login(viewer)
+    page = text(client.get(customer_url))
+    if part == "slice" or VERSION < (6, 1):  # Since then Django itself gives the second one another order.
+        assert page.index("Offers") < page.index("Events")
 
 
 def test_equal_rows_have_a_fixed_place(admin, orders, customer, customer_url, option):

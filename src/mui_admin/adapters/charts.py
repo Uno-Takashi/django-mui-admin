@@ -90,7 +90,11 @@ def _rows(
             rows[str(place)] = len(labels)
             labels.append(place)
     columns = [
-        {rows.get(str(place), index): value for index, (place, value) in enumerate(line)} for line in lines
+        {
+            index if place is None else rows.get(str(place), index): value
+            for index, (place, value) in enumerate(line)
+        }
+        for line in lines
     ]
     units = _units(datasets, options)
     return [

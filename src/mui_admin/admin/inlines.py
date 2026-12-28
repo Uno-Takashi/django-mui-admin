@@ -52,6 +52,8 @@ class PaginatedFormSetMixin:
     def _ordered_queryset(self) -> QuerySet:
         """With the key at last, so that equal rows do not change between the pages."""
         queryset = super().get_queryset()
+        if queryset.query.is_sliced or queryset.query.extra_order_by:
+            return queryset
         return queryset.order_by(*(queryset.query.order_by or queryset.model._meta.ordering), "pk")
 
     def get_queryset(self) -> QuerySet:
@@ -66,19 +68,20 @@ class PaginatedFormSetMixin:
         return self._page_queryset
 
     def _posted_keys(self) -> list[Any]:
-        name = self.model._meta.pk.name
         field = self.model._meta.pk
-        while field.remote_field:  # The key of a parent model
-            field = field.remote_field.get_related_field()
+        to_python = self._get_to_python(field)
         keys = []
         for number in range(self._count_posted()):
             try:
-                key = field.to_python(self.data.get(f"{self.add_prefix(number)}-{name}"))
-                field.run_validators(key)
+                keys.append(to_python(self.data.get(f"{self.add_prefix(number)}-{field.name}")))
             except ValidationError:  # Not from our form. Django reports it.
                 continue
-            keys.append(key)
-        return [key for key in keys if key is not None]
+        return [key for key in keys if key is not None and not self._is_too_large(key)]
+
+    @staticmethod
+    def _is_too_large(key: Any) -> bool:
+        """SQLite has no such numbers."""
+        return isinstance(key, int) and not -(2**63) <= key < 2**63
 
 
 class OrderedFormSetMixin:
@@ -89,25 +92,28 @@ class OrderedFormSetMixin:
 
     def save_new(self, form: Any, commit: bool = True) -> Model:
         if self.ordering_field not in form.changed_data and not self.save_as_new:
-            self._last_position = self._next_position()
+            self._last_position = self._next_position(form.instance)
             setattr(form.instance, self.ordering_field, self._last_position)
         return super().save_new(form, commit)
 
-    def _next_position(self) -> Any:
+    def _next_position(self, obj: Model) -> Any:
         if self._last_position is not None:
             return self._after(self._last_position)
         name = self.ordering_field
         positions = [getattr(form.instance, name) for form in self.initial_forms]
         # The objects on other pages too
         positions.append(self._siblings().order_by().aggregate(last=Max(name))["last"])
-        return self._after(max((position for position in positions if position is not None), default=-1))
+        known = [position for position in positions if position is not None]
+        return self._after(max(known)) if known else getattr(obj, name) or 0
 
     def _after(self, position: Any) -> Any:
+        field = self.model._meta.get_field(self.ordering_field)
         try:
-            self.model._meta.get_field(self.ordering_field).run_validators(position + 1)
+            following = field.to_python(position + 1)
+            field.run_validators(following)
         except ValidationError:  # The field has no larger number.
             return position
-        return position + 1
+        return following
 
     def _siblings(self) -> QuerySet:
         """All objects of the parent. The formset's own queryset is empty for users who may only add."""

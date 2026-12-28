@@ -114,6 +114,7 @@ class ManyFieldsForm(forms.ModelForm):
     main = forms.ChoiceField(choices=TAGS, required=False, widget=forms.RadioSelect)
     agreed = forms.TypedChoiceField(choices=[("", "-"), (True, "Yes"), (False, "No")], required=False)
     color = forms.CharField(required=False, widget=AdminColorInputWidget)
+    sure = forms.TypedChoiceField(choices=[(1, "Yes"), (0, "No")], required=False, widget=forms.RadioSelect)
 
 
 @pytest.mark.parametrize(
@@ -125,13 +126,15 @@ class ManyFieldsForm(forms.ModelForm):
         ("main == 7", lambda page: page.locator("[name=main]").check()),
         ("agreed == true", lambda page: page.locator("[name=agreed]").select_option("True")),
         ("agreed == 'True'", lambda page: page.locator("[name=agreed]").select_option("True")),
+        ("sure == true", lambda page: page.locator("[name=sure][value='1']").check()),
+        ("false == sure", lambda page: page.locator("[name=sure][value='0']").check()),
         ("'True' == agreed", lambda page: page.locator("[name=agreed]").select_option("True")),
         ("agreed == false", lambda page: page.locator("[name=agreed]").select_option("False")),
         ("color", lambda page: page.get_by_label("No colour").uncheck()),
     ],
 )
 def test_conditions_with_unusual_fields(goto, library, monkeypatch, condition, act):
-    names = ["photo", "gender", "tags", "main", "agreed", "color"]
+    names = ["photo", "gender", "tags", "main", "agreed", "color", "sure"]
     options = {
         "conditional_fields": {"summary": condition},
         "form": ManyFieldsForm,

@@ -231,6 +231,9 @@ def test_chart_with_points_in_other_forms():
     assert rows({"labels": ["May", "June"], "datasets": [{"data": points}]}) == expected
     lines = {"labels": [["May", "2026"], "June"], "datasets": [{"data": [3, 4]}]}
     assert rows(lines) == [("May 2026", "3"), ("June", "4")]
+    for label in (None, "None"):
+        named = {"labels": [label, "b"], "datasets": [{"data": [3, 4]}]}
+        assert rows(named) == [("None", "3"), ("b", "4")]
 
 
 def test_every_axis_of_a_chart_has_its_unit():

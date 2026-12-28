@@ -600,8 +600,8 @@
   const areNumbers = (a, b) => [a, b].every((value) => value !== '' && !Number.isNaN(Number(value)));
   const isEqual = (a, b) => {
     if (Array.isArray(a)) return a.includes(String(b));
-    if (typeof a === 'boolean' && typeof b === 'string') return String(a) === b.toLowerCase();
-    if (Array.isArray(b) || (typeof b === 'boolean' && typeof a === 'string')) return isEqual(b, a);
+    if (typeof a === 'boolean' && typeof b === 'string' && String(a) === b.toLowerCase()) return true;
+    if (Array.isArray(b) || (typeof b === 'boolean' && typeof a !== 'boolean')) return isEqual(b, a);
     return String(a) === String(b) || (areNumbers(a, b) && Number(a) === Number(b));
   };
   const isLess = (a, b) => {
@@ -918,8 +918,8 @@
     const setting = (name) => datasets.find((dataset) => name in dataset)?.[name];
     const isSideways = options.indexAxis === 'y';
     const [across, up] = isSideways ? ['y', 'x'] : ['x', 'y'];
-    const unitOf = (name) =>
-      datasets.find((dataset) => dataset.suffixYAxis && (dataset[`${up}AxisID`] ?? up) === name)?.suffixYAxis;
+    const axisOf = (dataset) => dataset[`${up}AxisID`] ?? up;
+    const unitOf = (name) => datasets.find((dataset) => dataset.suffixYAxis && axisOf(dataset) === name)?.suffixYAxis;
     const inUnits = (name) => ({
       ticks: {
         callback(value, ...rest) {
@@ -938,11 +938,18 @@
       border: { display: false },
       ticks: { maxTicksLimit: 6, ...inUnits(up).ticks },
     };
-    const others = Object.entries(options.scales ?? {}).map(([name, scale]) => [
-      name,
-      unitOf(name) ? merge(inUnits(name), scale) : scale,
-    ]);
     const axis = (name, ...parts) => [...parts, options.scales?.[name]].reduce(merge, { display: true, ticks: { padding: 8 } });
+    const main = {
+      x: axis('x', isSideways ? values : places, {
+        display: setting('displayXAxis'),
+        ticks: { maxTicksLimit: setting('maxTicksXLimit') },
+      }),
+      y: axis('y', isSideways ? places : values, { display: setting('displayYAxis') }),
+    };
+    const others = datasets
+      .map(axisOf)
+      .filter((name) => !(name in main) && unitOf(name))
+      .map((name) => [name, merge({ axis: up, ...inUnits(name) }, options.scales?.[name])]);
     return {
       type,
       plugins: type === 'line' && !isSideways ? [crosshair] : [],
@@ -981,14 +988,8 @@
           },
           options.plugins,
         ),
-        scales: {
-          ...Object.fromEntries(others),
-          x: axis('x', isSideways ? values : places, {
-            display: setting('displayXAxis'),
-            ticks: { maxTicksLimit: setting('maxTicksXLimit') },
-          }),
-          y: axis('y', isSideways ? places : values, { display: setting('displayYAxis') }),
-        },
+        // A series without the name of an axis belongs to the first one.
+        scales: { ...main, ...options.scales, ...main, ...Object.fromEntries(others) },
       },
     };
   };

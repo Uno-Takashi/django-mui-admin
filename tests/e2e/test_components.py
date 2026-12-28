@@ -228,7 +228,8 @@ def test_a_chart_that_fails_leaves_the_others(page, configure, goto):
     page.problems.clear()
 
 
-def test_the_axes_of_a_chart_have_their_units(page, configure, goto):
+@pytest.mark.parametrize("options", [{}, {"scales": {"y1": {"position": "right"}}}])
+def test_the_axes_of_a_chart_have_their_units(page, configure, goto, options):
     data = {
         "labels": ["May", "June"],
         "datasets": [
@@ -236,13 +237,14 @@ def test_the_axes_of_a_chart_have_their_units(page, configure, goto):
             {"label": "Revenue", "data": [30, 40], "suffixYAxis": "EUR"},
         ],
     }
-    options = {"scales": {"y1": {"position": "right"}}}
     configure(DASHBOARD_CALLBACK=lambda *args: {**dashboard(*args), "orders": data, "from_zero": options})
     line = goto().get_by_role("img", name="Orders by week")
     expect(line).to_have_attribute("data-drawn", "true")
     labels = "(canvas, axis) => canvas.chart.scales[axis].ticks.map((tick) => tick.label)"
     assert all(label.endswith("EUR") for label in line.evaluate(labels, "y"))
     assert all(label.endswith("%") for label in line.evaluate(labels, "y1"))
+    axes = "canvas => [0, 1].map((number) => canvas.chart.getDatasetMeta(number).yAxisID)"
+    assert line.evaluate(axes) == ["y1", "y"]
 
 
 def test_an_axis_of_names(page, configure, goto):
