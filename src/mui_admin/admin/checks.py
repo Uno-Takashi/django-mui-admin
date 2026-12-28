@@ -60,9 +60,9 @@ class MuiModelAdminChecks(ModelAdminChecks):
                 id="mui_admin.E010",
             )
             return
-        if name in _TAKEN:
+        if _TAKEN & {name, getattr(method, "url_path", name).strip("/")}:
             yield checks.Error(
-                f"The action {name!r} in {option!r} has the name of a page of Django's admin.",
+                f"The action {name!r} in {option!r} has the name or the address of a page of Django's admin.",
                 obj=type(admin_obj),
                 id="mui_admin.E011",
             )

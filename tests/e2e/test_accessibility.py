@@ -73,6 +73,23 @@ def test_login_page(watched, live_server, db):
     assert problems(watched) == []
 
 
+def test_buttons_under_the_pointer_with_own_colours(goto, library, configure):
+    colors = {"secondary": "yellow", "success": "lime", "error": "orange"}
+    configure(THEME="light", THEME_BASE="blueGrey", COLORS=colors)
+    page = goto("library/book/")
+    buttons = "".join(
+        f'<button type="button" class="{look} own" data-variant="{variant}">Send</button>'
+        for look in ("outlined", "text")
+        for variant in ("secondary", "success", "danger", "warning", "info")
+    )
+    page.locator("#content").evaluate("(main, html) => main.insertAdjacentHTML('afterbegin', html)", buttons)
+    found = []
+    for button in page.locator("button.own").all():
+        button.hover()
+        found += problems(page)
+    assert found == []
+
+
 def test_buttons_under_the_pointer(goto, library, configure):
     """In dark mode Material UI's red is too dark for this."""
     configure(THEME="dark")

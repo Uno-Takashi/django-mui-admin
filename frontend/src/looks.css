@@ -93,9 +93,19 @@
     --variant-textColor: var(--mui-palette-Alert-errorColor);
     --variant-outlinedColor: var(--mui-palette-Alert-errorColor);
   }
-  :root:not(.dark) :is(button, .button, input):not([data-variant]):hover {
-    --variant-textColor: var(--mui-palette-primary-dark);
-    --variant-outlinedColor: var(--mui-palette-primary-dark);
+  :root:not(.dark) :is(button, .button, input):not([data-variant="warning"], [data-variant="info"]):hover {
+    --variant-textColor: var(--tone, var(--mui-palette-primary-dark));
+    --variant-outlinedColor: var(--tone, var(--mui-palette-primary-dark));
+
+    &[data-variant="secondary"] {
+      --tone: var(--mui-palette-secondary-dark);
+    }
+    &[data-variant="success"] {
+      --tone: var(--mui-palette-success-dark);
+    }
+    &[data-variant="danger"] {
+      --tone: var(--mui-palette-error-dark);
+    }
   }
 }
 .link {

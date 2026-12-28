@@ -368,8 +368,6 @@
     });
     document.addEventListener('reset', ({ target }) => setTimeout(() => markParts(target)));
     markParts(document);
-    // By then the browser has put back what a field had before.
-    addEventListener('pageshow', () => markParts(document));
   };
 
   // Material UI's ripple: a circle grows from the pointer and fades when the button is released.
@@ -422,6 +420,14 @@
     });
   };
 
+  const showValue = (slider) => {
+    $(`output[for="${CSS.escape(slider.id)}"]`).value = slider.value;
+  };
+  const showChosen = (dropdown) => {
+    const summary = $('summary > span', dropdown);
+    const chosen = $$('input:checked', dropdown).map((input) => input.parentElement.textContent.trim());
+    summary.textContent = chosen.join(', ') || summary.dataset.empty;
+  };
   const setUpFilters = () => {
     // What filters nothing stays out of the address.
     document.addEventListener('formdata', ({ target, formData }) => {
@@ -440,14 +446,19 @@
         other.value = target.value;
         other.dispatchEvent(new Event('input', { bubbles: true }));
       }
-      $(`output[for="${CSS.escape(target.id)}"]`).value = target.value;
+      showValue(target);
     });
     document.addEventListener('change', ({ target }) => {
       const dropdown = target.closest('.dropdown-checkboxes');
-      if (!dropdown) return;
-      const summary = $('summary > span', dropdown);
-      const chosen = $$('input:checked', dropdown).map((input) => input.parentElement.textContent.trim());
-      summary.textContent = chosen.join(', ') || summary.dataset.empty;
+      if (dropdown) showChosen(dropdown);
+    });
+    // After going back, the browser has put the old values into the fields by then.
+    addEventListener('pageshow', () => {
+      markParts(document);
+      for (const slider of $$('.filter-fields input[type="range"]')) {
+        if (Number(slider.value) !== Number(slider.defaultValue)) showValue(slider);
+      }
+      $$('.dropdown-checkboxes').forEach(showChosen);
     });
   };
 

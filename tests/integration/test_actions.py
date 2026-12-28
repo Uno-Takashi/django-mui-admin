@@ -121,6 +121,28 @@ def test_history_and_back_button_follow_the_settings(admin, order, configure):
 # Permissions
 
 
+def test_actions_for_those_who_may_add(admin, sign_in, order, monkeypatch):
+    """Django's `has_add_permission` takes no object."""
+    model_admin = type(django_admin.site._registry[Order])
+    for name in ("mark_paid", "save_and_pay"):
+        monkeypatch.setattr(getattr(model_admin, name), "allowed_permissions", ["add"], raising=False)
+    change = f"{ORDERS}{order.pk}/change/"
+    assert "shop_order_save_and_pay" in text(admin.get(change))
+    assert admin.post(f"{ORDERS}{order.pk}/mark_paid/").status_code == 302
+    order.refresh_from_db()
+    assert order.status == Order.Status.PAID
+    page = text(sign_in("view_order", "change_order").get(change))
+    assert "mark_paid" not in page
+    assert "shop_order_save_and_pay" not in page
+
+
+def test_buttons_next_to_save_are_for_those_who_may_change(sign_in, order, monkeypatch):
+    model_admin = type(django_admin.site._registry[Order])
+    monkeypatch.setattr(model_admin.save_and_pay, "allowed_permissions", [], raising=False)
+    change = f"{ORDERS}{order.pk}/change/"
+    assert "shop_order_save_and_pay" not in text(sign_in("view_order").get(change))
+
+
 def test_actions_without_permission_are_neither_shown_nor_run(sign_in, order):
     client = sign_in("view_order")
     page = text(client.get(ORDERS))
@@ -347,6 +369,15 @@ def test_system_checks():
         "mui_admin.E011",
         "mui_admin.E012",
     }
+
+
+def test_an_address_of_django_cannot_be_taken():
+    @action(url_path="/delete/")
+    def remove(self, request, object_id):
+        pass
+
+    [error] = own_admin(actions_detail=["remove"], remove=remove).check()
+    assert error.id == "mui_admin.E011"
 
 
 def test_custom_urls():

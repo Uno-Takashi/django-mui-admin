@@ -112,3 +112,16 @@ def test_the_slider_after_going_back(goto, shop):
     page.go_back()
     if low.input_value() == "10":  # Not every browser puts it back.
         expect(low).to_have_attribute("style", re.compile(rf"--part: ?{re.escape(filled)}"))
+        expect(page.locator('output[for="filter_price_from"]')).to_have_text("10")
+
+
+def test_the_dropdown_after_going_back(goto, shop):
+    page = goto("shop/order/")
+    page.get_by_role("button", name="Filter").click()
+    summary = page.locator(".dropdown-checkboxes > summary")
+    summary.click()
+    page.get_by_label("Paid").check()
+    goto()
+    page.go_back()
+    paid = page.locator('[name="status__exact"][value="paid"]')
+    expect(summary).to_have_text("Paid" if paid.is_checked() else "All")

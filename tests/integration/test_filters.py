@@ -104,6 +104,16 @@ def test_related_objects(admin, shop, option, filter_class, query, expected):
     assert set(query) <= {name.strip() for pair in chosen for name in pair}
 
 
+@pytest.mark.parametrize(
+    "filter_class", [filters.AutocompleteSelectFilter, filters.AutocompleteSelectMultipleFilter]
+)
+@pytest.mark.parametrize("value", ["9" * 30, "x"])
+def test_autocomplete_with_an_impossible_value(admin, shop, option, filter_class, value):
+    option(Product, list_filter=[("category", filter_class)])
+    response = admin.get(f"{PRODUCTS}?category__id__exact={value}", follow=True)
+    assert response.status_code == 200
+
+
 def test_boolean_and_all_values(admin, shop, option):
     option(
         Customer,

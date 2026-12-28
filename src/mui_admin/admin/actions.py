@@ -61,14 +61,17 @@ class ActionsMixin:
         )
 
     def _action_allowed(self, request: HttpRequest, name: str, obj: Model | None = None) -> bool:
-        """Every permission has to hold. `has_<name>_permission` gets the object where there is one."""
+        """Every permission has to hold. `has_<name>_permission` gets the object where there is one.
+
+        Only `has_add_permission` never does, because Django calls it without.
+        """
         for permission in getattr(self._action_method(name), "allowed_permissions", ()):
             if "." in permission:
                 if not request.user.has_perm(permission):
                     return False
                 continue
             check = getattr(self, f"has_{permission}_permission")
-            if not (check(request) if obj is None else check(request, obj)):
+            if not (check(request) if obj is None or permission == "add" else check(request, obj)):
                 return False
         return True
 
@@ -107,6 +110,9 @@ class ActionsMixin:
         return list(self._permitted(request, self.actions_row).values())
 
     def get_actions_submit_line(self, request: HttpRequest, obj: Model) -> dict[str, ActionSpec]:
+        """These buttons save the object, so they are only for those who may change it."""
+        if not self.has_change_permission(request, obj):
+            return {}
         return self._permitted(request, self.actions_submit_line, obj)
 
     def row_action_links(self, actions: Iterable[ActionSpec], obj: Model) -> list[ActionSpec]:
