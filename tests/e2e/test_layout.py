@@ -229,10 +229,12 @@ def test_a_calendar_does_not_move_the_page(goto, library):
     page.locator("#payments-group .date-icon").first.click()
     calendar = page.locator(".calendarbox:visible")
     page.wait_for_function(
-        "box => box.getBoundingClientRect().right <= innerWidth", arg=calendar.element_handle()
+        "box => scrollX === 0 && box.getBoundingClientRect().right <= innerWidth",
+        arg=calendar.element_handle(),
     )
+    # It stays there.
+    page.wait_for_timeout(200)
     assert page.evaluate("scrollX") == 0
-    assert calendar.bounding_box()["x"] + calendar.bounding_box()["width"] <= 820
 
 
 def test_an_address_of_a_tab_with_inlines(goto, library):
