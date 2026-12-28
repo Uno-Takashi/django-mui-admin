@@ -66,7 +66,8 @@ def list_extras(cl: ChangeList, request: HttpRequest | None, row_actions: Iterab
 
 def _sections(model_admin: Any, request: HttpRequest) -> Iterable[type]:
     for section in getattr(model_admin, "list_sections", None) or ():
-        if section.has_permission(request, model_admin):
+        allowed = getattr(section, "has_permission", None)
+        if allowed is None or allowed(request, model_admin):
             yield section
 
 

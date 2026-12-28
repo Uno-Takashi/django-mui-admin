@@ -9,6 +9,7 @@ from django.contrib import admin
 from django.contrib.admin.widgets import AutocompleteSelect, AutocompleteSelectMultiple
 from django.core.exceptions import ValidationError
 from django.core.validators import EMPTY_VALUES
+from django.db.models import IntegerField
 from django.http import HttpRequest
 from django.utils.translation import gettext_lazy as _
 
@@ -172,8 +173,13 @@ class AutocompleteSelectFilter(FormFieldFilter, admin.RelatedFieldListFilter):
         return super().get_form(changelist, data)
 
     def _is_possible(self, value: str) -> bool:
+        key = self.field.target_field
+        while key.is_relation:
+            key = key.target_field
         try:
-            self.field.target_field.clean(value, None)
+            value = key.to_python(value)
+            if isinstance(key, IntegerField):
+                key.run_validators(value)
         except ValidationError:
             return False
         return True

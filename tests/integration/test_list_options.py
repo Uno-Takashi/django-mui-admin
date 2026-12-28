@@ -94,6 +94,18 @@ def test_the_admin_of_the_related_objects_decides(sees, option):
     assert "data-row-sections" not in page  # Nothing could open.
 
 
+def test_a_section_needs_no_base_class(sees, option):
+    class Own:
+        def __init__(self, request, instance):
+            self.instance = instance
+
+        def render(self):
+            return f"Own section of {self.instance}"
+
+    option(Order, list_sections=[Own])
+    assert "Own section of 2026-1" in sees("view_order")
+
+
 def test_tables_of_every_kind_of_relation(rf, django_user_model, db):
     request = rf.get("/")
     request.user = django_user_model.objects.create_user("clerk", is_staff=True)

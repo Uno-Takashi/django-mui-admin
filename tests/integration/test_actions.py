@@ -216,6 +216,17 @@ def test_action_next_to_save(admin, order):
     assert (order.note, order.status) == ("Gift", Order.Status.PAID)
 
 
+def test_action_next_to_save_runs_when_saving_locks_the_object(admin, order, monkeypatch):
+    model_admin = django_admin.site._registry[Order]
+    monkeypatch.setattr(
+        model_admin, "has_change_permission", lambda request, obj=None: obj is None or obj.status != "sent"
+    )
+    monkeypatch.setattr(type(model_admin).save_and_pay, "allowed_permissions", [], raising=False)
+    data = form_data(order, status="sent", shop_order_save_and_pay="1")
+    response = admin.post(f"{ORDERS}{order.pk}/change/", data, follow=True)
+    assert "is saved and paid" in text(response)
+
+
 def test_action_next_to_save_sees_the_saved_inlines(admin, order, monkeypatch):
     lines = []
     model_admin = django_admin.site._registry[Order]

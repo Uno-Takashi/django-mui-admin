@@ -115,6 +115,22 @@ def test_the_slider_after_going_back(goto, shop):
         expect(page.locator('output[for="filter_price_from"]')).to_have_text("10")
 
 
+def test_a_slider_without_a_label(goto, shop, monkeypatch):
+    class Bare(SliderNumericFilter):
+        def get_fields(self, changelist=None):
+            fields = super().get_fields(changelist)
+            for field in fields.values():
+                field.label = ""
+            return fields
+
+    monkeypatch.setattr(django_admin.site._registry[Product], "list_filter", [("price", Bare)])
+    page = goto("shop/product/")
+    page.get_by_role("button", name="Filter").click()
+    page.locator("#filter_price_to").fill("5")  # An error in the script fails the test.
+    apply(page)
+    assert rows(page) == ["Cup", "Pen"]
+
+
 def test_the_dropdown_after_going_back(goto, shop):
     page = goto("shop/order/")
     page.get_by_role("button", name="Filter").click()

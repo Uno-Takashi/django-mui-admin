@@ -68,8 +68,14 @@ class OrderedFormSetMixin:
         name = self.ordering_field
         positions = [getattr(form.instance, name) for form in self.initial_forms]
         # The objects on other pages too
-        positions.append(self.queryset.order_by().aggregate(last=Max(name))["last"])
+        positions.append(self._siblings().order_by().aggregate(last=Max(name))["last"])
         return max((position for position in positions if position is not None), default=-1) + 1
+
+    def _siblings(self) -> QuerySet:
+        """All objects of the parent. The formset's own queryset is empty for users who may only add."""
+        if hasattr(self, "fk"):
+            return self.model._default_manager.filter(**{self.fk.name: self.instance})
+        return self.queryset
 
 
 class InlineMixin:

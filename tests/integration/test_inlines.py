@@ -130,6 +130,18 @@ def test_new_rows_go_to_the_end(admin, order, order_url):
     assert [line.position for line in order.lines.all()] == [0, 1, 2, 3, 4]
 
 
+def test_new_rows_go_to_the_end_for_those_who_may_only_add(client, django_user_model, order, order_url):
+    user = django_user_model.objects.create_user("clerk", password="x", is_staff=True)
+    codenames = ("view_order", "change_order", "add_orderline")
+    user.user_permissions.set(Permission.objects.filter(codename__in=codenames))
+    client.force_login(user)
+    pen = Product.objects.create(name="Pen", sku="pen", price=1)
+    new = {"product": pen.pk, "quantity": 1, "price": 1, "position": 0, "order": order.pk}
+    data = {"lines-TOTAL_FORMS": 1} | {f"lines-0-{name}": value for name, value in new.items()}
+    client.post(order_url, form_data(client.get(order_url), **data))
+    assert products(order) == ["Teapot", "Lamp", "Knife", "Pen"]
+
+
 def test_a_new_row_keeps_the_position_that_it_was_given(admin, order, order_url):
     pen = Product.objects.create(name="Pen", sku="pen", price=1)
     new = {"product": pen.pk, "quantity": 1, "price": 1, "position": 7, "order": order.pk}

@@ -110,9 +110,6 @@ class ActionsMixin:
         return list(self._permitted(request, self.actions_row).values())
 
     def get_actions_submit_line(self, request: HttpRequest, obj: Model) -> dict[str, ActionSpec]:
-        """These buttons save the object, so they are only for those who may change it."""
-        if not self.has_change_permission(request, obj):
-            return {}
         return self._permitted(request, self.actions_submit_line, obj)
 
     def row_action_links(self, actions: Iterable[ActionSpec], obj: Model) -> list[ActionSpec]:

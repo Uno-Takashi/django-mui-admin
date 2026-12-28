@@ -421,7 +421,8 @@
   };
 
   const showValue = (slider) => {
-    $(`output[for="${CSS.escape(slider.id)}"]`).value = slider.value;
+    const output = $(`output[for="${CSS.escape(slider.id)}"]`);
+    if (output) output.value = slider.value;
   };
   const showChosen = (dropdown) => {
     const summary = $('summary > span', dropdown);
