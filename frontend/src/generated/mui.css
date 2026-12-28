@@ -78,7 +78,6 @@
   --mui-palette-Avatar-defaultBg: var(--mui-palette-grey-400, #bdbdbd);
   --mui-palette-Chip-defaultBorder: var(--mui-palette-grey-400, #bdbdbd);
   --mui-palette-Input-autofillWebkitBoxShadow: none;
-  --mui-palette-LinearProgress-primaryBg: color-mix(in oklch, var(--mui-palette-primary-main), #fff 62%);
   --mui-palette-Switch-defaultColor: var(--mui-palette-common-white, #fff);
   --mui-palette-Switch-defaultDisabledColor: var(--mui-palette-grey-100, #f5f5f5);
   --mui-palette-Switch-primaryDisabledColor: color-mix(in oklch, var(--mui-palette-primary-main), #fff 62%);
@@ -153,7 +152,6 @@
   --mui-palette-Avatar-defaultBg: var(--mui-palette-grey-600, #757575);
   --mui-palette-Chip-defaultBorder: var(--mui-palette-grey-700, #616161);
   --mui-palette-Input-autofillWebkitBoxShadow: 0 0 0 100px #266798 inset;
-  --mui-palette-LinearProgress-primaryBg: color-mix(in oklch, var(--mui-palette-primary-main), #000 50%);
   --mui-palette-Switch-defaultColor: var(--mui-palette-grey-300, #e0e0e0);
   --mui-palette-Switch-defaultDisabledColor: var(--mui-palette-grey-600, #757575);
   --mui-palette-Switch-primaryDisabledColor: color-mix(in oklch, var(--mui-palette-primary-main), #000 55%);

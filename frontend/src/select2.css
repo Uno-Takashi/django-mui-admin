@@ -19,10 +19,13 @@
       color: var(--foreground);
     }
     .select2-selection__arrow {
+      inset-inline-end: 0.3125rem;
+      inline-size: 1.5rem;
       block-size: calc(var(--control-height) - 2px);
+      background: var(--arrow-down) center / 1.5rem no-repeat;
 
       b {
-        border-block-start-color: var(--muted-foreground);
+        display: none;
       }
     }
     .select2-selection__clear {

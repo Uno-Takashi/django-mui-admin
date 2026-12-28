@@ -1,0 +1,9 @@
+{% load mui_admin %}
+{% if action.is_menu %}
+<div class="dropdown">
+  <button type="button" form=""{% button_attributes action.variant.button %} id="{{ menu_id }}-{{ number }}-trigger" popovertarget="{{ menu_id }}-{{ number }}" aria-haspopup="menu" aria-expanded="false">{% if action.icon %}{% icon action.icon %}{% endif %}{{ action.title }}{% icon "expand_more" "end" %}</button>
+  <div popover id="{{ menu_id }}-{{ number }}" role="menu" aria-labelledby="{{ menu_id }}-{{ number }}-trigger">
+    {% for item in action.items %}{% include "mui_admin/helpers/action_item.html" with action=item role="menuitem" %}{% endfor %}
+  </div>
+</div>
+{% else %}{% include "mui_admin/helpers/action_item.html" %}{% endif %}

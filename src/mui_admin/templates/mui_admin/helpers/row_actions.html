@@ -1,0 +1,15 @@
+{% load i18n mui_admin %}
+{# Safari 18 ignores `popovertarget` on the buttons of a form. With `form=""` a button belongs to none. #}
+<td class="row-actions">
+  <div>
+    {% for action in buttons %}{% include "mui_admin/helpers/action_item.html" with size="icon-sm" icon_only=True %}{% endfor %}
+    {% if items %}
+    <div class="dropdown">
+      <button type="button" form="" class="icon-button small" id="row-{{ row }}-trigger" popovertarget="row-{{ row }}-menu" aria-haspopup="menu" aria-expanded="false" aria-label="{% translate 'Actions' %}: {{ object|object_text }}">{% icon "more_vert" %}</button>
+      <div popover id="row-{{ row }}-menu" role="menu" aria-labelledby="row-{{ row }}-trigger">
+        {% for action in items %}{% include "mui_admin/helpers/action_item.html" with role="menuitem" %}{% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</td>

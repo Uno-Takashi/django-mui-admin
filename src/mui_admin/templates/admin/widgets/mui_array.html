@@ -1,0 +1,6 @@
+{% load i18n mui_admin %}<div class="array"{% if widget.attrs.id %} id="{{ widget.attrs.id }}"{% endif %}>
+  {% for part in widget.subwidgets %}
+  <div class="array-item">{% include part.template_name with widget=part %}<button type="button" class="icon-button array-remove" aria-label="{% translate 'Remove' %}">{% icon "close" %}</button></div>
+  {% endfor %}
+  <button type="button" class="outlined small array-add">{% icon "add" %}{% translate "Add" %}</button>
+</div>

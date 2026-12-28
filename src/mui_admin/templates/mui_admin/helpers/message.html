@@ -1,0 +1,5 @@
+{% load mui_admin %}
+<div role="alert"{% if message.extra_tags %} class="{{ message.extra_tags }}"{% endif %} data-variant="{{ message.level_tag|message_tone }}">
+  {% icon message.level_tag|message_icon %}
+  <strong>{{ message|capfirst }}</strong>
+</div>
