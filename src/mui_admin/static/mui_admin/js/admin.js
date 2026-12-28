@@ -105,11 +105,15 @@
     if (!layout) return;
     const narrow = matchMedia('(width <= 768px)');
     const toggle = $('#toggle-nav-sidebar');
+    const drawer = $('#sidebar', layout);
+    drawer.tabIndex = -1;
     const isOpen = () => (narrow.matches ? layout.hasAttribute('data-drawer') : root.dataset.sidebar !== 'closed');
     const tell = () => toggle?.setAttribute('aria-expanded', String(isOpen()));
     const setOpen = (open) => {
-      if (narrow.matches) layout.toggleAttribute('data-drawer', open);
-      else {
+      if (narrow.matches) {
+        layout.toggleAttribute('data-drawer', open);
+        if (open) drawer.focus();
+      } else {
         root.dataset.sidebar = open ? 'open' : 'closed';
         store('mui-admin.sidebar', root.dataset.sidebar);
       }
@@ -121,9 +125,12 @@
       layout.removeAttribute('data-drawer');
       tell();
     });
-    document.addEventListener('click', ({ target }) => {
-      if (narrow.matches && isOpen() && !target.closest('#sidebar, #toggle-nav-sidebar')) setOpen(false);
-    });
+    // The page behind the drawer is covered.
+    for (const type of ['click', 'focusin']) {
+      document.addEventListener(type, ({ target }) => {
+        if (narrow.matches && isOpen() && !target.closest('#sidebar, #toggle-nav-sidebar')) setOpen(false);
+      });
+    }
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && narrow.matches && isOpen()) {
         setOpen(false);
@@ -551,10 +558,10 @@
   };
 
   // Fields for yes and no may be lists. Django sends their values in several forms.
-  const LOGICAL = { true: true, True: true, false: false, False: false, unknown: '', '': '' };
+  const LOGICAL = new Map([['true', true], ['True', true], ['false', false], ['False', false], ['unknown', ''], ['', '']]);
   const asLogical = (value, choices) => {
-    const isLogical = choices.every((choice) => choice in LOGICAL) && choices.some((choice) => LOGICAL[choice]);
-    return isLogical ? LOGICAL[value] : value;
+    const isLogical = choices.every((choice) => LOGICAL.has(choice)) && choices.some((choice) => LOGICAL.get(choice));
+    return isLogical ? LOGICAL.get(value) : value;
   };
   const valuesOf = (inputs) => inputs.map((input) => input.value);
 
@@ -965,12 +972,35 @@
     });
   };
 
-  // Safari leaves a field below the buttons of the form if it is in the window at all.
+  // The buttons of a form cover a field below them. Safari leaves it there if it is in the window at all.
   const keepFocusInSight = () => {
+    const footer = $('.form-footer');
+    const measure = () => {
+      const height = getComputedStyle(footer).position === 'sticky' ? footer.offsetHeight : 0;
+      root.style.setProperty('--form-footer', `${height}px`);
+    };
+    if (footer) new ResizeObserver(measure).observe(footer);
     document.addEventListener('keyup', ({ key }) => {
       const active = document.activeElement;
       if (key === 'Tab' && active.closest('#content form')) active.scrollIntoView({ block: 'nearest' });
     });
+  };
+
+  // Django's script opens calendars and clocks beside their field, even if the window ends there.
+  const keepCalendarsInSight = () => {
+    const gap = 8;
+    const opened = new ResizeObserver((entries) => {
+      for (const { target } of entries) {
+        target.style.translate = '';
+        const { left, right } = target.getBoundingClientRect();
+        const move = Math.max(Math.min(root.clientWidth - gap - right, 0), gap - left);
+        if (right > left && move) target.style.translate = `${move}px`;
+      }
+    });
+    new MutationObserver((changes) => {
+      const added = changes.flatMap(({ addedNodes }) => [...addedNodes]);
+      for (const node of added) if (node.matches?.('.calendarbox, .clockbox')) opened.observe(node);
+    }).observe(document.body, { childList: true });
   };
 
   // Sizes from Python. A `style` attribute would need a weaker policy.
@@ -1001,6 +1031,7 @@
   $$('[data-ordering-field]').forEach(setUpRowOrder);
   keepAccessible();
   keepFocusInSight();
+  keepCalendarsInSight();
   document.addEventListener('DOMContentLoaded', () => {
     setSizes();
     drawCharts();

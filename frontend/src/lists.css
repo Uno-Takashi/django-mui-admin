@@ -500,6 +500,9 @@ dialog.sheet {
   margin-block-start: var(--space-4);
 }
 
+.table:has(.row-actions) {
+  scroll-padding-inline-end: 6rem;
+}
 /* The actions of a row stay in sight while a wide table scrolls. A cell covers what lies below it, so it repeats the
    paper and the colour of the row. */
 .row-actions {

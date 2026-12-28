@@ -85,6 +85,10 @@ fieldset.module {
   > [role="tablist"] {
     margin: calc(var(--card-padding) * -1) calc(var(--card-padding) * -1) var(--space-6);
   }
+  /* An address that opens a tab shows the tabs, too. */
+  > [role="tabpanel"] {
+    scroll-margin-block-start: 4.5rem;
+  }
   > [role="tabpanel"] > fieldset > .fieldset-heading {
     position: absolute;
     clip-path: inset(50%);
@@ -208,6 +212,10 @@ fieldset.module {
   overflow-wrap: anywhere;
   white-space: pre-line;
 
+  /* A column gets room for its longest word, so that no number breaks. */
+  td & {
+    overflow-wrap: break-word;
+  }
   .form-field > & {
     font-size: var(--text-large);
     line-height: 1.5;

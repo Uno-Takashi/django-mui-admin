@@ -514,8 +514,10 @@ input[type="file"] {
     &:hover:not(:disabled) {
       background-color: var(--hover);
     }
-    &:dir(rtl) {
-      transform: rotate(180deg);
+    @media (width > 768px) {
+      &:dir(rtl) {
+        transform: rotate(180deg);
+      }
     }
     .stacked & {
       transform: rotate(90deg);

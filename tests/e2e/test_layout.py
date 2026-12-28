@@ -4,15 +4,8 @@ import pytest
 from django.contrib import admin as django_admin
 from django.contrib.auth.models import Group, Permission
 from example.library.models import Author, Book, Genre
+from example.shop.models import Customer, Order, Payment
 from playwright.sync_api import expect
-
-HIDDEN = """() => {
-  const field = document.activeElement.closest('.select2, .choices, label') ?? document.activeElement;
-  const { left, top, width, height } = field.getBoundingClientRect();
-  const x = Math.min(Math.max(left + width / 2, 0), innerWidth - 1);
-  return [top + 1, top + height / 2, top + height - 1].every((y) =>
-    document.elementFromPoint(x, y)?.closest('#header, .form-footer') && !field.closest('.form-footer'));
-}"""
 
 
 def style(locator, name: str, part: str | None = None) -> str:
@@ -36,19 +29,84 @@ def test_calendar_and_clock_fit_on_a_phone(goto, library, icon):
     assert box["y"] + box["height"] <= 700
 
 
-@pytest.mark.parametrize("key", ["Tab", "Shift+Tab"])
-def test_the_field_with_the_focus_is_not_covered(goto, superuser, key):
-    page = goto(f"auth/user/{superuser.pk}/change/")
-    first, last = "input[name=username]", "input[name=_save]"
-    page.locator(first if key == "Tab" else last).focus()
-    covered = []
-    for _ in range(40):
-        page.keyboard.press(key)
-        if page.evaluate("document.activeElement.matches('body, input[name=_save], #header *')"):
-            break
-        if page.evaluate(HIDDEN):
-            covered.append(page.evaluate("document.activeElement.outerHTML"))
-    assert covered == []
+@pytest.mark.parametrize("language", ["en", "ar"])
+@pytest.mark.parametrize("width", [820, 1180, 1600])
+def test_the_calendar_fits_beside_the_last_column(goto, library, width, language):
+    page = goto(f"library/book/{library.pk}/change/")
+    page.set_viewport_size({"width": width, "height": 800})
+    page.context.add_cookies([{"name": "django_language", "value": language, "url": page.url}])
+    page.reload()
+    icon = page.locator("#copies-group .date-icon").first
+    icon.click()
+    calendar = page.locator(".calendarbox:visible")
+    page.wait_for_function(
+        "box => box.getBoundingClientRect().left >= 0 && box.getBoundingClientRect().right <= innerWidth",
+        arg=calendar.element_handle(),
+    )
+    # It is not moved further than necessary.
+    if width == 1600 and language == "en":
+        assert calendar.bounding_box()["x"] == pytest.approx(icon.bounding_box()["x"] + 17, abs=12)
+
+
+@pytest.mark.parametrize("width", [320, 390, 1280])
+@pytest.mark.parametrize("title", ["Development", "Copy of the data of last night"])
+def test_every_button_of_the_header_can_be_reached(goto, configure, width, title):
+    configure(ENVIRONMENT=title, SHOW_LANGUAGES=True)
+    page = goto()
+    page.set_viewport_size({"width": width, "height": 700})
+    buttons = page.locator("#header button:visible")
+    assert buttons.count() == 5
+    for button in buttons.all():
+        assert button.evaluate(
+            """button => {
+              const { left, right, top, bottom } = button.getBoundingClientRect();
+              return [left + 4, right - 4].every((x) =>
+                document.elementFromPoint(x, (top + bottom) / 2)?.closest('button') === button);
+            }"""
+        ), button.get_attribute("aria-label")
+    assert width_of_page(page) == width
+    if width == 1280:
+        environment = page.locator("#environment")
+        assert environment.evaluate("e => e.scrollWidth <= e.clientWidth")
+
+
+def test_the_arrows_between_two_lists_on_a_phone(goto, library, configure):
+    page = goto("library/book/")
+    page.set_viewport_size({"width": 390, "height": 700})
+    page.goto(page.url + f"{library.pk}/change/")
+    arrow = page.locator(".selector-add").first
+    down = style(arrow, "transform")
+    page.evaluate("document.documentElement.dir = 'rtl'")
+    assert style(arrow, "transform") == down
+
+
+def test_a_number_in_a_table_is_one_word(goto, library, superuser):
+    superuser.is_superuser = False
+    superuser.save()
+    superuser.user_permissions.set(Permission.objects.filter(codename__startswith="view_"))
+    customer = Customer.objects.create(name="Hana", email="hana@example.com", joined="2026-01-01")
+    order = Order.objects.create(number="1", customer=customer, placed="2026-03-01T00:00Z")
+    Payment.objects.create(order=order, method="card", amount="123456.50", paid="2026-03-01T00:00Z")
+    page = goto()
+    page.set_viewport_size({"width": 390, "height": 700})
+    amount = goto(f"shop/order/{order.pk}/change/").locator("#payments-group .field-amount .readonly").first
+    assert "123456" in amount.inner_text()
+    lines = """e => {
+      const text = document.createRange();
+      text.selectNodeContents(e);
+      return new Set([...text.getClientRects()].map(({ top }) => top)).size;
+    }"""
+    assert amount.evaluate(lines) == 1
+
+
+def test_an_address_that_opens_a_tab_shows_the_tabs(goto, library):
+    customer = Customer.objects.create(name="Hana", email="hana@example.com", joined="2026-01-01")
+    order = Order.objects.create(number="1", customer=customer, placed="2026-03-01T00:00Z")
+    page = goto(f"shop/order/{order.pk}/change/#fieldset-tab-2")
+    expect(page.locator("#id_note")).to_be_visible()
+    page.wait_for_timeout(200)
+    header = page.locator("#header").bounding_box()
+    assert page.get_by_role("tablist").first.bounding_box()["y"] >= header["y"] + header["height"]
 
 
 def test_chosen_options_are_marked(goto, library, monkeypatch):

@@ -41,7 +41,7 @@
       {% block nav-global %}{% endblock %}
       {% url 'admin:mui_search' as search_url %}
       {% if search_url %}<button type="button" class="plain command-button" commandfor="command" command="show-modal" aria-keyshortcuts="Control+K Meta+K">{% icon "search" %}<span>{% translate 'Search' %}</span><kbd aria-hidden="true">Ctrl K</kbd></button>{% endif %}
-      {% if environment %}<span{% badge_attributes environment.tone %} id="environment">{{ environment.title }}</span>{% endif %}
+      {% if environment %}<span{% badge_attributes environment.tone %} id="environment" title="{{ environment.title }}">{{ environment.title }}</span>{% endif %}
       {% if show_languages %}{% include "mui_admin/helpers/languages.html" %}{% endif %}
       {% endif %}
       {% include "admin/color_theme_toggle.html" %}

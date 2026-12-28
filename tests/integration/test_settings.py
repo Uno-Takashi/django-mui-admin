@@ -74,7 +74,7 @@ def test_a_picture_for_one_mode_stands_for_both(admin, configure, mode):
 
 def test_environment_without_a_colour(admin, configure):
     configure(ENVIRONMENT="Production")
-    assert 'class="chip" id="environment">Production</span>' in text(admin.get("/admin/"))
+    assert 'class="chip" id="environment" title="Production">Production</span>' in text(admin.get("/admin/"))
 
 
 def test_environment_with_a_translated_text(admin, configure):

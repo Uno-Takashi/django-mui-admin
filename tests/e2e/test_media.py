@@ -169,6 +169,50 @@ def test_the_marked_result_of_the_search_in_forced_colours(forced):
     assert option.evaluate("e => getComputedStyle(e).outlineStyle") == "solid"
 
 
+def test_fields_show_the_focus_in_forced_colours(forced, library):
+    page = forced(f"library/book/{library.pk}/change/")
+    author = "select[name=author] + .select2"
+    fields = {
+        "input[name=title]": "input[name=title]",
+        "select[name=translator]": "select[name=translator]",
+        "textarea[name=summary]": "textarea[name=summary]",
+        "#id_genres_from": ".selector-available",
+        f"{author} .select2-selection": f"{author} .select2-selection",
+    }
+    page.evaluate("document.querySelectorAll('details').forEach((details) => (details.open = true))")
+    expect(page.locator(author)).to_be_visible()
+    for field, frame in fields.items():
+        page.locator(field).first.focus()
+        expect(page.locator(frame).first).to_have_css("outline-style", "solid")
+        expect(page.locator(frame).first).to_have_css("outline-width", "2px")
+        page.evaluate("document.activeElement.blur()")
+        expect(page.locator(frame).first).not_to_have_css("outline-width", "2px")
+
+
+def test_the_marked_option_of_select2_in_forced_colours(forced, library):
+    page = forced(f"library/book/{library.pk}/change/")
+    color, background = page.evaluate(SELECTED)
+    page.locator("select[name=author] + .select2").click()
+    page.locator(".select2-search__field").press("ArrowDown")
+    option = page.locator(".select2-results__option--highlighted")
+    expect(option).to_have_css("color", color)
+    expect(option).to_have_css("background-color", background)
+
+
+def test_what_only_a_screen_needs_is_not_printed(goto, library):
+    page = goto(f"library/book/{library.pk}/change/")
+    expect(page.locator("select[name=author] + .select2")).to_be_visible()
+    page.emulate_media(media="print")
+    expect(page.locator(".select2-container").first).to_be_hidden()
+    expect(page.locator("select[name=author]")).to_be_visible()
+    page.emulate_media(media="screen")
+    data.fill()
+    page = goto("shop/order/")
+    expect(page.locator("tbody .row-actions").first).to_be_visible()
+    page.emulate_media(media="print")
+    expect(page.locator("tbody .row-actions").first).to_be_hidden()
+
+
 def test_the_buttons_of_a_form_do_not_cover_a_printed_page(goto, library):
     page = goto(f"library/book/{library.pk}/change/")
     page.emulate_media(media="print")

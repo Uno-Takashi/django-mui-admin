@@ -10,6 +10,11 @@
   ::after {
     transition: none !important;
   }
+  /* Django loads the styles of Select2 only for screens, where the script puts it in place of a list. */
+  .row-actions,
+  .select2-container {
+    display: none !important;
+  }
 }
 
 @media (forced-colors: active) {
@@ -37,7 +42,20 @@
       forced-color-adjust: auto;
     }
   }
-  :is([role="option"][aria-selected="true"], .select2-results__option--highlighted),
+  /* Fields show the focus by the colour of their frame. */
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):focus:not(
+      .selector select, .search-field input, .affixes input, .select2-search__field
+    ),
+  :is(.search-field, .affixes, .selector-available, .selector-chosen):focus-within {
+    outline: 2px solid Highlight;
+    outline-offset: -1px;
+  }
+  .select2-results__option--highlighted.select2-results__option--highlighted {
+    color: HighlightText !important;
+    background-color: Highlight !important;
+    forced-color-adjust: none;
+  }
+  [role="option"][aria-selected="true"],
   :is(.filter, .calendar) .selected > a {
     outline: 2px solid Highlight;
     outline-offset: -2px;
