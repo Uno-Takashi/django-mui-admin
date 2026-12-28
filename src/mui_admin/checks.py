@@ -1,5 +1,4 @@
 from collections.abc import Iterator, Mapping
-from contextlib import suppress
 from typing import Any
 
 from django.apps import apps
@@ -44,9 +43,8 @@ def _settings_names() -> list[str]:
         return [SETTINGS_NAME]
     from django.contrib.admin.sites import all_sites
 
-    # A site may be made in the URLconf. Django itself reports what is wrong there.
-    with suppress(Exception):
-        _ = get_resolver().url_patterns
+    if getattr(settings, "ROOT_URLCONF", None):
+        _ = get_resolver().url_patterns  # A site may be made there.
     own = {getattr(site, "settings_name", SETTINGS_NAME) for site in all_sites} - {SETTINGS_NAME}
     return [SETTINGS_NAME, *sorted(own)]
 
@@ -76,15 +74,23 @@ def _check_mode(name: str, config: Mapping[str, Any]) -> Iterator[checks.CheckMe
 
 def _check_look(name: str) -> Iterator[checks.CheckMessage]:
     try:
-        read_theme(name, _constant)
+        read_theme(name, _Constants())
     except ThemeError as error:
         yield checks.Error(f"{name}: {error}", id="mui_admin.E004")
 
 
-def _constant(value: Any) -> Any:
-    """What a function returns is only known during a request."""
-    loaded = load(value)
-    return None if callable(loaded) else loaded
+class _Constants:
+    """The `Values` port without a request. What a function returns is not known then."""
+
+    def resolve(self, value: Any, *args: Any) -> Any:
+        loaded = load(value)
+        return None if callable(loaded) else loaded
+
+    def open(self, value: Any) -> tuple[Any, "_Constants"]:
+        return self.resolve(value), self
+
+    def allows(self, permission: Any) -> bool:
+        return True
 
 
 def _check_icons(name: str, config: Mapping[str, Any]) -> Iterator[checks.CheckMessage]:

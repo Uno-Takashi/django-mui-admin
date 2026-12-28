@@ -73,6 +73,24 @@ def test_entries_below_the_filter_of_the_sidebar(goto, configure):
     assert covered(page, "Shift+Tab", "#nav-filter") == []
 
 
+def test_the_search_above_the_open_drawer(goto):
+    page = goto()
+    page.set_viewport_size({"width": 640, "height": 700})
+    page.reload()
+    toggle = page.locator("#toggle-nav-sidebar")
+    toggle.press("Enter")
+    page.keyboard.press("Tab")
+    before = page.evaluate(NAME)
+    page.keyboard.press("Control+k")
+    expect(page.locator("#command")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.locator("#command")).to_be_hidden()
+    expect(toggle).to_have_attribute("aria-expanded", "true")
+    assert page.evaluate(NAME) == before
+    page.keyboard.press("Escape")
+    expect(toggle).to_have_attribute("aria-expanded", "false")
+
+
 def test_the_drawer_has_the_focus_while_it_is_open(goto):
     page = goto()
     page.set_viewport_size({"width": 390, "height": 700})

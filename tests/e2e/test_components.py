@@ -70,6 +70,56 @@ def test_a_value_without_neighbours_is_a_point(page, configure, goto):
     assert line.evaluate(radius)[2:] == [0, 0]
 
 
+RADIUS = "canvas => canvas.chart.getDatasetMeta(0).data.map(point => point.options.radius)"
+
+
+@pytest.mark.parametrize(
+    "dataset",
+    [
+        {"data": {"a": 1, "b": 2}},
+        {"data": [{"x": "a", "sold": 1}, {"x": "b", "sold": 2}], "parsing": {"yAxisKey": "sold"}},
+    ],
+)
+def test_a_line_without_gaps_has_no_points(page, configure, goto, dataset):
+    configure(DASHBOARD_CALLBACK=lambda *args: {**dashboard(*args), "orders": {"datasets": [dataset]}})
+    line = goto().get_by_role("img", name="Orders by week")
+    expect(line).to_have_attribute("data-drawn", "true")
+    assert line.evaluate(RADIUS) == [0, 0]
+
+
+def test_own_options_for_the_points(page, configure, goto):
+    options = {"elements": {"point": {"radius": 5}}}
+    configure(DASHBOARD_CALLBACK=lambda *args: {**dashboard(*args), "from_zero": options})
+    line = goto().get_by_role("img", name="Orders by week")
+    expect(line).to_have_attribute("data-drawn", "true")
+    assert set(line.evaluate(RADIUS)) == {5}
+    assert line.evaluate("canvas => canvas.chart.getDatasetMeta(0).dataset.options.borderWidth") == 2
+
+
+def test_bars_that_lie_have_their_labels(page, configure, goto):
+    data = {
+        "labels": ["Emma", "Persuasion"],
+        "datasets": [{"label": "Sold", "data": [3, 4], "suffixYAxis": "kg"}],
+    }
+    options = {"indexAxis": "y"}
+    configure(DASHBOARD_CALLBACK=lambda *args: {**dashboard(*args), "orders": data, "from_zero": options})
+    page = goto()
+    # The example has this chart as a line. The script reads the kind of the chart from the page.
+    page.route(
+        "**/admin/",
+        lambda route: route.fulfill(
+            response=(answer := route.fetch()),
+            body=answer.text().replace('data-type="line"', 'data-type="bar"'),
+        ),
+    )
+    page.reload()
+    bars = page.get_by_role("img", name="Orders by week")
+    expect(bars).to_have_attribute("data-drawn", "true")
+    labels = "(canvas, axis) => canvas.chart.scales[axis].ticks.map((tick) => tick.label)"
+    assert bars.evaluate(labels, "y") == ["Emma", "Persuasion"]
+    assert bars.evaluate(labels, "x")[0] == "0 kg"
+
+
 def test_own_options_keep_the_colours_of_the_theme(page, configure, goto):
     options = {
         "plugins": {"legend": {"position": "top"}, "title": {"display": True, "text": "x"}, "tooltip": False},

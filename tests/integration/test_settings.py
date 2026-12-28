@@ -1,9 +1,11 @@
 """Branding, navigation and the other parts of MUI_ADMIN."""
 
 import re
+from importlib import import_module
 
 import pytest
 from django.contrib.auth.models import Permission
+from django.core.exceptions import ImproperlyConfigured
 from django.utils.translation import gettext_lazy
 from example.library.models import Author, Book
 
@@ -62,6 +64,13 @@ def test_one_picture_for_both_modes(admin, configure):
     configure(SITE_LOGO=None)
     html = text(admin.get("/admin/"))
     assert '<span class="brand-icon" data-image><img src="/icon.svg" alt=""></span>' in html
+
+
+def test_no_picture_for_any_mode(admin, configure):
+    configure(SITE_LOGO={"light": lambda request: None, "dark": lambda request: ""})
+    page = text(admin.get("/admin/"))
+    assert 'class="brand-logo"' not in page
+    assert "Django administration</strong>" in page
 
 
 @pytest.mark.parametrize("mode", ["light", "dark"])
@@ -141,6 +150,59 @@ def test_navigation_hides_what_is_not_permitted(clerk, configure):
     assert "/admin/auth/user/" not in html
     assert "/secret/" not in html
     assert "Boss" not in html
+
+
+# Importable, and with an effect that cannot be missed
+PATH = "os.getcwd"
+ENTRY = {"title": PATH, "link": PATH}
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        {"SIDEBAR": {"navigation": lambda request: [{"title": PATH, "badge": PATH, "items": [ENTRY]}]}},
+        {"SIDEBAR": {"navigation": [{"items": lambda request: [ENTRY | {"badge": PATH, "items": [ENTRY]}]}]}},
+        {"SIDEBAR": {"navigation": [{"items": [{"title": "x", "items": lambda request: [ENTRY]}]}]}},
+        {"SITE_DROPDOWN": lambda request: [ENTRY]},
+        {"ACCOUNT": {"navigation": lambda request: [ENTRY]}},
+        {"TABS": lambda request: [{"models": ["library.book"], "items": [ENTRY]}]},
+        {"TABS": [{"models": ["library.book"], "items": lambda request: [ENTRY]}]},
+        {"SITE_LOGO": lambda request: {"light": PATH, "dark": PATH}},
+        {"SITE_FAVICONS": lambda request: [{"rel": "icon", "href": PATH}]},
+        {"STYLES": lambda request: [PATH]},
+        {"SCRIPTS": lambda request: [PATH]},
+        {"SITE_HEADER": lambda request: PATH},
+    ],
+)
+def test_what_a_function_returns_is_never_imported(admin, configure, config):
+    """It may come from the database, so from somebody who may write there."""
+    configure(**config)
+    response = admin.get("/admin/library/book/")
+    assert response.status_code == 200
+    assert PATH in text(response)
+
+
+def test_colours_from_a_function_are_never_imported(admin, configure):
+    configure(COLORS=lambda request: {"error": PATH})
+    with pytest.raises(ImproperlyConfigured, match=PATH):
+        admin.get("/admin/")
+
+
+def test_functions_inside_of_what_a_function_returns(admin, configure):
+    configure(SITE_DROPDOWN=lambda request: [{"title": lambda request: request.user.username, "link": "/"}])
+    assert re.search(r'role="menuitem" href="/">\s*boss', text(admin.get("/admin/")))
+
+
+def test_a_permission_with_the_name_of_a_module(clerk, configure):
+    import_module("example.callbacks")
+    links = [
+        {"title": "Refunds", "link": "/refunds/", "permission": "example.callbacks"},
+        {"title": "Books", "link": "/books/", "permission": "library.view_book"},
+    ]
+    configure(SITE_DROPDOWN=links)
+    page = text(clerk.get("/admin/"))
+    assert "/books/" in page
+    assert "/refunds/" not in page
 
 
 def test_menus(admin, configure):

@@ -71,10 +71,17 @@ def _range_lookups(lookup: str, parameter: str, values: Mapping[str, Any]) -> di
     return {f"{lookup}__{end}": values[name] for end, name in ends if name in values}
 
 
+class NumberField(forms.DecimalField):
+    """Without a limit, a short text such as `1E+999999` is a number that takes minutes to calculate with."""
+
+    def __init__(self, **options: Any) -> None:
+        super().__init__(max_digits=100, **options)
+
+
 def _number_field(field: models.Field | None) -> type[forms.Field]:
     if isinstance(field, models.IntegerField):
         return forms.IntegerField
-    return forms.FloatField if isinstance(field, models.FloatField) else forms.DecimalField
+    return forms.FloatField if isinstance(field, models.FloatField) else NumberField
 
 
 _NUMBERS = (models.DecimalField, models.IntegerField, models.FloatField)
@@ -114,7 +121,7 @@ class RangeNumericListFilter(InputFilter):
         return _range_names(self.parameter_name)
 
     def get_fields(self, changelist: Any = None) -> dict[str, forms.Field]:
-        return _range_fields(self.parameter_name, _NUMBERS_FROM_TO, forms.DecimalField)
+        return _range_fields(self.parameter_name, _NUMBERS_FROM_TO, NumberField)
 
     def queryset(self, request: HttpRequest, queryset: models.QuerySet) -> models.QuerySet:
         values = valid_values(self.get_form())

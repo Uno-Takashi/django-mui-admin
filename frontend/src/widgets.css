@@ -169,6 +169,7 @@ input[type="color"] {
 .file-upload,
 .url {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
   font-size: var(--text-normal);
   overflow-wrap: anywhere;

@@ -3,7 +3,7 @@
 Everything is in one dictionary, `MUI_ADMIN`. All keys are optional.
 
 Almost every value may be a constant, a function that gets the request, or the dotted path of such a function. A text
-that is not the path of something importable is used as it is.
+that is not the path of something importable is used as it is, and so is every text that a function returns.
 
 ```python
 from django.templatetags.static import static

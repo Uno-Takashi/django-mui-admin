@@ -3,6 +3,7 @@
 import datetime
 import decimal
 import re
+import time
 from types import SimpleNamespace
 
 import django
@@ -312,6 +313,22 @@ def test_a_slider_ends_on_a_whole_step(admin, shop, option, field, step, end):
     page = text(admin.get(PRODUCTS))
     assert f'max="{end}"' in page
     assert f'data-idle="{end}"' in page
+
+
+@pytest.mark.parametrize("number", ["1E+999999", "1E+999999999", "-1E+999999", "9" * 101])
+def test_a_number_that_would_take_minutes(admin, shop, option, number):
+    class Lines(filters.RangeNumericListFilter):
+        title = "lines"
+        parameter_name = "line_count"
+
+    counted = Order.objects.annotate(line_count=Count("lines"))
+    option(Order, list_filter=[Lines], get_queryset=lambda request: counted)
+    option(Product, list_filter=[("price", filters.RangeNumericFilter)])
+    started = time.monotonic()
+    for url in (f"{ORDERS}?line_count_from={number}", f"{PRODUCTS}?price_from={number}"):
+        page = admin.get(url.replace("+", "%2B"))
+        assert "no more than 100 digits" in text(page)
+    assert time.monotonic() - started < 3
 
 
 def test_range_of_an_annotation(admin, shop, option):

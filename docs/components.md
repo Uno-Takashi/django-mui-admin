@@ -69,6 +69,7 @@ Texts, grid and tooltips follow the theme, in light and in dark. Up to eight ser
 - `label` is the name of the chart for screen readers. Every chart also offers its numbers as a table.
 - `suffixYAxis` in a dataset puts a unit behind the numbers. `displayXAxis` and `displayYAxis` hide an axis with `False`,
   and `maxTicksXLimit` limits the labels below.
+- `options={"indexAxis": "y"}` lays the bars down.
 - The script of Chart.js is loaded only on pages with a chart.
 
 ### Components with their own data

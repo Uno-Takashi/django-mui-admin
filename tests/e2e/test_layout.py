@@ -3,6 +3,7 @@
 import pytest
 from django.contrib import admin as django_admin
 from django.contrib.auth.models import Group, Permission
+from django.core.files.base import ContentFile
 from example.library.models import Author, Book, Genre
 from example.shop.models import Customer, Order, Payment
 from playwright.sync_api import expect
@@ -170,7 +171,7 @@ BASE_SITE = """{% extends "admin/base.html" %}
 <div id="site-name"><a href="{% url 'admin:index' %}">Polls Administration</a></div>
 {% if user.is_anonymous %}{% include "admin/color_theme_toggle.html" %}{% endif %}
 {% endblock %}
-{% block nav-global %}<a href="/help/">Help</a>{% endblock %}"""
+{% block nav-global %}<a href="/help/">Help for all</a>{% endblock %}"""
 
 
 @pytest.fixture
@@ -186,13 +187,104 @@ def base_site(settings, tmp_path):
 def test_a_header_from_the_guide_of_django(base_site, goto, live_server):
     page = goto()
     header = style(page.locator("#header"), "color")
-    for name in ("Polls Administration", "Help"):
+    for name in ("Polls Administration", "Help for all"):
         assert style(page.get_by_role("link", name=name), "color") == header
     page.context.clear_cookies()
     page.goto(f"{live_server.url}/admin/login/")
     expect(page.locator(".theme-menu")).to_have_count(1)
     page.get_by_role("button", name="Colour scheme").click()
     expect(page.get_by_role("menuitem", name="Dark")).to_be_visible()
+
+
+@pytest.mark.parametrize("width", [360, 430])
+def test_a_link_of_a_project_beside_the_name_on_a_phone(base_site, goto, width):
+    page = goto()
+    page.set_viewport_size({"width": width, "height": 700})
+    page.reload()
+    name, link = (page.locator(part).bounding_box() for part in ("#branding", ".header-tools > a"))
+    assert name["x"] + name["width"] <= link["x"]
+    assert link["height"] < 40
+    assert width_of_page(page) == width
+
+
+@pytest.mark.parametrize("width", [390, 700])
+def test_the_environment_beside_a_long_name(goto, configure, width):
+    configure(ENVIRONMENT="Development", SHOW_LANGUAGES=True, SITE_HEADER="Books and more books " * 4)
+    page = goto()
+    page.set_viewport_size({"width": width, "height": 700})
+    page.reload()
+    assert page.locator("#environment").bounding_box()["width"] >= 56
+    assert width_of_page(page) == width
+
+
+def test_a_calendar_does_not_move_the_page(goto, library):
+    customer = Customer.objects.create(name="Hana", email="hana@example.com", joined="2026-01-01")
+    order = Order.objects.create(number="1", customer=customer, placed="2026-03-01T00:00Z")
+    Payment.objects.create(
+        order=order, method="card", amount="10", paid="2026-03-07T00:00Z"
+    )  # A Saturday, so in the last column
+    page = goto("shop/order/")
+    page.set_viewport_size({"width": 820, "height": 800})
+    page.goto(page.url + f"{order.pk}/change/")
+    page.locator("#payments-group .date-icon").first.click()
+    calendar = page.locator(".calendarbox:visible")
+    page.wait_for_function(
+        "box => box.getBoundingClientRect().right <= innerWidth", arg=calendar.element_handle()
+    )
+    assert page.evaluate("scrollX") == 0
+    assert calendar.bounding_box()["x"] + calendar.bounding_box()["width"] <= 820
+
+
+def test_an_address_of_a_tab_with_inlines(goto, library):
+    customer = Customer.objects.create(name="Hana", email="hana@example.com", joined="2026-01-01")
+    for number in range(12):
+        Order.objects.create(number=f"{number}", customer=customer, placed="2026-03-01T00:00Z")
+    page = goto(f"shop/customer/{customer.pk}/change/")
+    page.set_viewport_size({"width": 1280, "height": 500})
+    tab = page.locator(".form-tabs > [role=tablist] [role=tab]").last
+    panel = tab.get_attribute("aria-controls")
+    page.goto(f"{page.url}#{panel}")
+    page.reload()
+    page.evaluate("panel => document.getElementById(panel).scrollIntoView()", panel)
+    header = page.locator("#header").bounding_box()
+    assert page.locator(".form-tabs > [role=tablist]").bounding_box()["y"] >= header["height"]
+
+
+def test_labels_in_a_row_under_the_pointer(goto, library):
+    customer = Customer.objects.create(name="Hana", email="hana@example.com", joined="2026-01-01")
+    order = Order.objects.create(number="1", customer=customer, placed="2026-03-01T00:00Z")
+    Payment.objects.create(order=order, method="card", amount="10", paid="2026-03-01T00:00Z")
+    page = goto(f"shop/order/{order.pk}/change/")
+    row = page.locator("#payments-group tbody tr.has_original").first
+    label = row.locator(".datetime > span > label").first
+    page.locator("h1").first.hover()
+    assert "gradient" not in style(label, "backgroundImage")
+    row.hover()
+    assert style(row, "backgroundColor") in style(label, "backgroundImage")
+
+
+def test_a_file_in_a_card_on_a_small_phone(goto, library, monkeypatch, settings, tmp_path):
+    class Books(django_admin.StackedInline):
+        model = Book
+        fk_name = "author"
+        fields = ["cover"]
+
+    settings.MEDIA_ROOT = tmp_path
+    library.cover.save("cover.txt", ContentFile(b"x"))
+    monkeypatch.setattr(django_admin.site._registry[Author], "inlines", [Books])
+    page = goto("library/author/")
+    page.set_viewport_size({"width": 320, "height": 700})
+    page.goto(page.url + f"{library.author_id}/change/")
+    assert width_of_page(page) == 320
+
+
+def test_a_button_with_a_long_name_on_a_small_phone(goto, library, monkeypatch):
+    monkeypatch.setattr(Genre._meta, "verbose_name", "exceptionally long name of a kind of book")
+    page = goto()
+    page.set_viewport_size({"width": 320, "height": 700})
+    page = goto("library/genre/")
+    assert "exceptionally" in page.locator("a.addlink").first.inner_text().lower()
+    assert width_of_page(page) == 320
 
 
 @pytest.mark.parametrize("width", [390, 1280])

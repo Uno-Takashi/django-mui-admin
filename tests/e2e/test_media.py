@@ -160,6 +160,19 @@ def test_the_colours_of_a_tracker_in_forced_colours(forced, configure):
     expect(page.locator(".tracker-item").first).to_have_css("forced-color-adjust", "none")
 
 
+def test_the_series_of_a_chart_in_forced_colours(forced, configure):
+    configure(DASHBOARD_CALLBACK="example.dashboard.dashboard")
+    data.fill()
+    page = forced("")
+    if not page.evaluate("CSS.supports('forced-color-adjust', 'none')"):
+        pytest.skip("This browser keeps the colours of a page")
+    page.reload()
+    line = page.get_by_role("img", name="Orders by week")
+    expect(line).to_have_attribute("data-drawn", "true")
+    colors = "canvas => canvas.chart.data.datasets.map((dataset) => dataset.borderColor)"
+    assert len(set(line.evaluate(colors))) == 2
+
+
 def test_the_marked_result_of_the_search_in_forced_colours(forced):
     page = forced("")
     page.keyboard.press("Control+k")

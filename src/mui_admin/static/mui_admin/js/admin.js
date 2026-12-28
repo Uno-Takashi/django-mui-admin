@@ -125,14 +125,14 @@
       layout.removeAttribute('data-drawer');
       tell();
     });
-    // The page behind the drawer is covered.
+    // The page behind the drawer is covered. A dialog is above both.
     for (const type of ['click', 'focusin']) {
       document.addEventListener(type, ({ target }) => {
-        if (narrow.matches && isOpen() && !target.closest('#sidebar, #toggle-nav-sidebar')) setOpen(false);
+        if (narrow.matches && isOpen() && !target.closest('#sidebar, #toggle-nav-sidebar, dialog')) setOpen(false);
       });
     }
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && narrow.matches && isOpen()) {
+      if (event.key === 'Escape' && narrow.matches && isOpen() && !$('dialog[open]')) {
         setOpen(false);
         toggle?.focus();
       }
@@ -574,8 +574,8 @@
     if (inputs.some((input) => input.type === 'radio')) {
       return asLogical(inputs.find((input) => input.checked)?.value ?? '', valuesOf(inputs));
     }
-    // A group may have only one box. The box of a field for yes and no has no value of its own.
-    if (isGroup || (field.type === 'checkbox' && field.hasAttribute('value'))) {
+    // A group may have only one box. Its choices are numbered.
+    if (isGroup || (field.type === 'checkbox' && field.id.endsWith(`${name}_0`))) {
       return valuesOf(inputs.filter((input) => (input.type === 'checkbox' ? input.checked : input.value)));
     }
     if (field.type === 'checkbox') return field.checked;
@@ -794,9 +794,10 @@
   for (const extra of $$('#branding:has(+ .header-tools) .theme-menu')) extra.remove();
 
   // What Django's scripts build. Select2 does not take over the name of its field.
+  const nameOf = (select) => select.ariaLabel ?? select.labels[0]?.textContent.trim();
   const makeAccessible = () => {
     for (const select of $$('select.admin-autocomplete')) {
-      const name = select.ariaLabel ?? select.labels[0]?.textContent.trim();
+      const name = nameOf(select);
       const box = select.nextElementSibling;
       if (!name || !box?.matches('.select2')) continue;
       for (const part of $$('[role="combobox"], [role="textbox"], .select2-search__field', box)) {
@@ -812,7 +813,14 @@
   };
   const keepAccessible = () => {
     addEventListener('load', makeAccessible); // The dual lists are built on `load`,
-    document.addEventListener('DOMContentLoaded', () => window.django?.jQuery?.(makeAccessible)); // Select2 when jQuery is ready.
+    document.addEventListener('DOMContentLoaded', () => {
+      const { jQuery } = window.django ?? {};
+      jQuery?.(makeAccessible); // Select2 when jQuery is ready, and its search field when it opens.
+      jQuery?.(document).on('select2:open', ({ target }) => {
+        const search = $('.select2-container--open .select2-search--dropdown .select2-search__field');
+        if (search) search.ariaLabel = nameOf(target);
+      });
+    });
     document.addEventListener('formset:added', () => setTimeout(makeAccessible));
   };
 
@@ -846,7 +854,7 @@
     beforeDatasetsDraw({ ctx, chartArea: { top, bottom }, options, tooltip }) {
       const [point] = tooltip?.getActiveElements() ?? [];
       if (!point) return;
-      ctx.strokeStyle = options.scales.x.border.color;
+      ctx.strokeStyle = options.plugins.tooltip.borderColor;
       ctx.beginPath();
       ctx.moveTo(point.element.x, top);
       ctx.lineTo(point.element.x, bottom);
@@ -854,25 +862,22 @@
     },
   };
   // A line needs two values. One without neighbours is a point.
-  const isMissing = (value) => Number.isNaN(Number(isPlain(value) ? (value.y ?? NaN) : (value ?? NaN)));
-  const radiusOf = ({ dataset: { data }, dataIndex }) =>
-    isMissing(data[dataIndex - 1]) && isMissing(data[dataIndex + 1]) ? 3 : 0;
-  const LINE = {
-    borderWidth: 2,
-    borderJoinStyle: 'round',
-    pointRadius: radiusOf,
-    pointHoverRadius: 4,
-    pointHoverBackgroundColor: ({ dataset }) => dataset.borderColor,
-    pointHoverBorderColor: ({ dataset }) => dataset.borderColor,
+  const radiusOf = ({ chart, datasetIndex, dataIndex }) => {
+    const { controller, vScale } = chart.getDatasetMeta(datasetIndex);
+    const isMissing = (index) => !Number.isFinite(controller.getParsed(index)?.[vScale.axis]);
+    return isMissing(dataIndex - 1) && isMissing(dataIndex + 1) ? 3 : 0;
   };
-  const BAR = { maxBarThickness: 24, borderSkipped: 'start' };
+  const colorOf = ({ dataset }) => dataset.borderColor;
+  const ELEMENTS = {
+    line: { borderWidth: 2, borderJoinStyle: 'round' },
+    point: { radius: radiusOf, hoverRadius: 4, hoverBackgroundColor: colorOf, hoverBorderColor: colorOf },
+  };
   const withLook = (dataset, index, type) => {
     const { backgroundColor, borderColor, fill } = dataset;
     const color = borderColor ?? backgroundColor ?? (index < 8 ? `var(--chart-${index + 1})` : 'var(--muted-foreground)');
     const isLine = (dataset.type ?? type) === 'line';
     const surface = backgroundColor ?? (isLine && fill ? `color-mix(in srgb, ${color} 10%, transparent)` : color);
     return {
-      ...(isLine ? LINE : BAR),
       hoverBackgroundColor: surface,
       ...dataset,
       borderColor: color,
@@ -885,13 +890,26 @@
     const options = JSON.parse(canvas.dataset.options);
     const setting = (name) => datasets.find((dataset) => name in dataset)?.[name];
     const suffix = setting('suffixYAxis');
-    const axis = (name, { ticks, ...defaults }) => merge({ ...defaults, ticks: { padding: 8, ...ticks } }, options.scales?.[name]);
     const text = { color: 'var(--foreground)' };
     const line = { color: 'var(--border)' };
     const rtl = root.dir === 'rtl';
+    const places = { grid: { display: false }, border: line };
+    const values = {
+      grid: line,
+      border: { display: false },
+      ticks: {
+        maxTicksLimit: 6,
+        callback(value, ...rest) {
+          const text = Chart.Ticks.formatters.numeric.call(this, value, ...rest);
+          return suffix ? `${text} ${suffix}` : text;
+        },
+      },
+    };
+    const isSideways = options.indexAxis === 'y';
+    const axis = (name, ...parts) => [...parts, options.scales?.[name]].reduce(merge, { display: true, ticks: { padding: 8 } });
     return {
       type,
-      plugins: type === 'line' ? [crosshair] : [],
+      plugins: type === 'line' && !isSideways ? [crosshair] : [],
       data: {
         labels,
         datasets: datasets.map((dataset, index) => withLook(dataset, index, type)),
@@ -901,6 +919,8 @@
         maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
         ...options,
+        datasets: merge({ bar: { maxBarThickness: 24 } }, options.datasets),
+        elements: merge(ELEMENTS, options.elements),
         plugins: merge(
           {
             legend: {
@@ -927,25 +947,11 @@
         ),
         scales: {
           ...options.scales,
-          x: axis('x', {
-            display: setting('displayXAxis') ?? true,
-            grid: { display: false },
-            border: line,
+          x: axis('x', isSideways ? values : places, {
+            display: setting('displayXAxis'),
             ticks: { maxTicksLimit: setting('maxTicksXLimit') },
           }),
-          y: axis('y', {
-            display: setting('displayYAxis') ?? true,
-            grid: line,
-            border: { display: false },
-            ticks: {
-              display: true,
-              maxTicksLimit: 6,
-              callback(value, ...rest) {
-                const text = Chart.Ticks.formatters.numeric.call(this, value, ...rest);
-                return suffix ? `${text} ${suffix}` : text;
-              },
-            },
-          }),
+          y: axis('y', isSideways ? places : values, { display: setting('displayYAxis') }),
         },
       },
     };
@@ -954,7 +960,12 @@
     const probe = canvas.parentElement.appendChild(document.createElement('span'));
     probe.style.transition = 'none'; // Otherwise the colour is still the one before.
     Object.assign(Chart.defaults, inColours({ color: 'var(--muted-foreground)', borderColor: 'var(--border)' }, probe));
-    const chart = new Chart(canvas, inColours(configOf(canvas), probe));
+    const { data, options, ...config } = configOf(canvas);
+    config.options = inColours(options, probe);
+    // In a contrast theme every text has the same colour. The series keep theirs.
+    probe.style.forcedColorAdjust = 'none';
+    config.data = inColours(data, probe);
+    const chart = new Chart(canvas, config);
     probe.remove();
     canvas.dataset.drawn = 'true';
     return Object.assign(canvas, { chart }).chart;
@@ -992,6 +1003,7 @@
     const opened = new ResizeObserver((entries) => {
       for (const { target } of entries) {
         target.style.translate = '';
+        scrollTo({ left: 0 }); // The browser has moved the page to the day with the focus.
         const { left, right } = target.getBoundingClientRect();
         const move = Math.max(Math.min(root.clientWidth - gap - right, 0), gap - left);
         if (right > left && move) target.style.translate = `${move}px`;

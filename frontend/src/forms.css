@@ -80,14 +80,14 @@ fieldset.module {
 .form-tabs > [role="tablist"] {
   margin-block-end: var(--space-6);
 }
+/* An address that opens a tab shows the tabs, too. */
+:is(.form-tabs, .fieldset-tabs) > [role="tabpanel"] {
+  scroll-margin-block-start: 4.5rem;
+}
 /* The name of a tab is the heading of its fieldset. */
 .fieldset-tabs {
   > [role="tablist"] {
     margin: calc(var(--card-padding) * -1) calc(var(--card-padding) * -1) var(--space-6);
-  }
-  /* An address that opens a tab shows the tabs, too. */
-  > [role="tabpanel"] {
-    scroll-margin-block-start: 4.5rem;
   }
   > [role="tabpanel"] > fieldset > .fieldset-heading {
     position: absolute;
@@ -193,6 +193,9 @@ fieldset.module {
   color: var(--muted-foreground);
   background: var(--Paper-overlay, none), var(--behind);
 
+  .tabular tbody > tr:hover & {
+    background: linear-gradient(var(--hover), var(--hover)), var(--Paper-overlay, none), var(--behind);
+  }
   :focus-within > & {
     color: var(--ring);
   }

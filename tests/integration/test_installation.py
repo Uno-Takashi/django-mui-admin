@@ -131,8 +131,11 @@ def test_a_site_from_the_addresses_is_known(settings, monkeypatch):
     assert ids(check_settings(None)) == ["mui_admin.E004"]
 
 
-def test_faulty_addresses_are_left_to_django(settings):
+def test_the_first_mistake_in_the_addresses_is_the_one_that_is_told(settings):
     settings.ROOT_URLCONF = "example.missing"
+    with pytest.raises(ModuleNotFoundError, match=r"example\.missing"):
+        check_settings(None)
+    settings.ROOT_URLCONF = None
     assert check_settings(None) == []
 
 
