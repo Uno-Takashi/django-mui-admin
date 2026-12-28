@@ -4,6 +4,8 @@ import pytest
 from axe_playwright_python.sync_playwright import Axe
 from example.shop import data
 
+from mui_admin.domain._palettes import PALETTES
+
 OPTIONS = {"runOnly": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"], "resultTypes": ["violations"]}
 PAGES = [
     "",
@@ -56,6 +58,27 @@ def test_pages(goto, library, configure, scheme):
     assert {address: items for address, items in found.items() if items} == {}
 
 
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("accent", [*sorted(PALETTES), "#ffffff", "#000000"])
+def test_every_accent_is_readable(goto, library, configure, scheme, accent):
+    configure(THEME_ACCENT=accent, THEME_BASE=accent, THEME=scheme)
+    page = goto("library/book/?format__exact=ebook")
+    page.locator("tbody .action-select").first.check()
+    page.locator("tbody tr").first.hover()
+    assert problems(page) == []
+
+
 def test_login_page(watched, live_server, db):
     watched.goto(f"{live_server.url}/admin/login/")
     assert problems(watched) == []
+
+
+def test_buttons_under_the_pointer(goto, library, configure):
+    """In dark mode Material UI's red is too dark for this."""
+    configure(THEME="dark")
+    page = goto(f"library/book/{library.pk}/change/")
+    page.get_by_role("link", name="Delete", exact=True).first.hover()
+    assert problems(page) == []
+    page = goto(f"library/book/{library.pk}/delete/")
+    page.get_by_role("button", name="Yes, I’m sure").hover()
+    assert problems(page) == []

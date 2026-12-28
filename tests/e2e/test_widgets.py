@@ -78,3 +78,13 @@ def test_text_area_grows(goto, product, supported):
     before = area.bounding_box()["height"]
     area.fill("line\n" * 12)
     assert area.bounding_box()["height"] > before + 100
+
+
+def test_a_new_value_has_no_ripple_of_the_last_one(form, product):
+    remove = form.get_by_role("button", name="Remove", exact=True)
+    remove.click()
+    # A ripple that has not faded away yet
+    remove.evaluate("(button) => button.insertAdjacentHTML('beforeend', '<span class=\"ripple\"></span>')")
+    form.get_by_role("button", name="Add", exact=True).evaluate("(button) => button.click()")
+    expect(remove).to_have_count(2)
+    expect(remove.nth(1).locator(".ripple")).to_have_count(0)

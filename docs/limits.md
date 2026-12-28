@@ -24,7 +24,7 @@ The pages look like Material UI in its default theme, with these exceptions:
 
 | | Here |
 |---|---|
-| Contrast | Text has at least 4.5:1 (level AA). So outlined buttons and text buttons for warnings and hints are darker, and so is the text in empty and disabled fields |
+| Contrast | Text has at least 4.5:1 (level AA). So outlined buttons and text buttons for warnings and hints are darker, and so is the text in empty and disabled fields. In dark mode some buttons get lighter under the pointer, not darker |
 | Focus with the keyboard | A ring instead of a pulsing circle |
 | Ripple | On buttons, menus and the navigation. The buttons below a form are `<input>` elements, which cannot have one |
 | Labels of fields | Always on the frame. Material UI shows them inside an empty field |

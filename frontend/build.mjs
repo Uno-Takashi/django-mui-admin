@@ -22,6 +22,8 @@ const STATIC = `${PACKAGE}/static/mui_admin`;
 const check = process.argv.includes('--check');
 const out = check ? mkdtempSync(join(tmpdir(), 'mui-admin-')) : root;
 const written = [];
+// Folders without files that are written by hand
+const BUILT = [`${STATIC}/fonts`, `${STATIC}/img`, 'frontend/src/generated', 'tests/e2e/looks'];
 
 const target = (path) => {
   const file = join(out, path);
@@ -165,6 +167,10 @@ function failIfStale() {
     (path) => !existsSync(join(root, path)) || !readFileSync(join(root, path)).equals(readFileSync(join(out, path))),
   );
   rmSync(out, { recursive: true, force: true });
+  for (const folder of BUILT) {
+    const paths = readdirSync(join(root, folder)).map((name) => `${folder}/${name}`);
+    stale.push(...paths.filter((path) => !written.includes(path)).map((path) => `${path} (not built any more, delete it)`));
+  }
   if (stale.length) {
     console.error(`Out of date, run "npm --prefix frontend run build":\n${stale.join('\n')}`);
     process.exit(1);

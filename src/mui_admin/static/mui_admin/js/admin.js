@@ -312,6 +312,7 @@
       const dialog = document.importNode(parse(await response.text()), true);
       link.closest('[popover]')?.hidePopover();
       document.body.append(dialog);
+      markParts(dialog);
       dialog.showModal();
       focusFirst(dialog);
     } catch {
@@ -343,6 +344,7 @@
     dialog.ariaBusy = null;
     if (answer?.headers.get(HEADER) === 'invalid') {
       form.replaceChildren(...$('form', parse(await answer.text())).childNodes);
+      markParts(dialog);
       return focusFirst(dialog);
     }
     HTMLFormElement.prototype.submit.call(form);
@@ -359,13 +361,15 @@
     const to = Number(input.max || 100);
     input.style.setProperty('--part', to > from ? (Number(input.value) - from) / (to - from) : 0);
   };
+  const markParts = (scope) => $$('input[type="range"]', scope).forEach(markPart);
   const setUpSliders = () => {
-    const markAll = (scope) => $$('input[type="range"]', scope).forEach(markPart);
     document.addEventListener('input', ({ target }) => {
       if (target.matches('input[type="range"]')) markPart(target);
     });
-    document.addEventListener('reset', ({ target }) => setTimeout(() => markAll(target)));
-    markAll(document);
+    document.addEventListener('reset', ({ target }) => setTimeout(() => markParts(target)));
+    markParts(document);
+    // By then the browser has put back what a field had before.
+    addEventListener('pageshow', () => markParts(document));
   };
 
   // Material UI's ripple: a circle grows from the pointer and fades when the button is released.
@@ -586,6 +590,7 @@
       const fieldOf = (item) => $('input, select, textarea', item);
       if (button.matches('.array-add')) {
         const item = items.at(-1).cloneNode(true);
+        $$('.ripple', item).forEach((ripple) => ripple.remove());
         fieldOf(item).removeAttribute('id');
         fieldOf(item).value = '';
         items.at(-1).after(item);

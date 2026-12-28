@@ -82,6 +82,14 @@ def test_filled_parts_are_on_paper(goto):
         expect(part).to_have_css("print-color-adjust", "exact")
 
 
+def test_the_colours_of_a_legend_are_on_paper(goto, configure):
+    configure(DASHBOARD_CALLBACK="example.dashboard.dashboard")
+    data.fill()
+    page = goto()
+    page.emulate_media(media="print")
+    expect(page.locator(".chart-legend-indicator").first).to_have_css("print-color-adjust", "exact")
+
+
 def test_a_chart_has_its_light_colours_on_paper(goto, configure):
     configure(DASHBOARD_CALLBACK="example.dashboard.dashboard")
     data.fill()
@@ -141,3 +149,12 @@ def test_the_current_page_and_tab_in_forced_colours(forced, configure, monkeypat
         entry = page.locator(current).first
         expect(entry).to_have_css("color", color)
         expect(entry).to_have_css("background-color", background)
+
+
+def test_the_colours_of_a_tracker_in_forced_colours(forced, configure):
+    configure(DASHBOARD_CALLBACK="example.dashboard.dashboard")
+    data.fill()
+    page = forced("")
+    if not page.evaluate("CSS.supports('forced-color-adjust', 'none')"):
+        pytest.skip("This browser keeps the colours of a page")
+    expect(page.locator(".tracker-item").first).to_have_css("forced-color-adjust", "none")

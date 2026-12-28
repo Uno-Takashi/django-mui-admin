@@ -161,9 +161,6 @@ input[type="color"] {
   > input {
     inline-size: 10rem;
   }
-  > a.button {
-    margin-block-start: var(--space-1);
-  }
   > strong {
     font-size: var(--text-normal);
   }
@@ -194,7 +191,7 @@ input[type="file"] {
   margin-block-start: var(--space-4);
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--space-4);
+  gap: var(--space-4);
 
   > div {
     position: relative;
@@ -258,6 +255,10 @@ input[type="file"] {
   order: 1;
   inline-size: 100%;
   margin: 0.25rem 0.875rem 0;
+
+  .datetime > & {
+    margin-block-start: calc(0.25rem - var(--space-4));
+  }
 }
 
 /* `div` before Django 6.1, `dialog` since. The script sets the position. */

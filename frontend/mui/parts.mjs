@@ -20,7 +20,7 @@ const sizes = { small: '.small', medium: ':not(.small, .large)', large: '.large'
 
 // Buttons of Django's scripts and of parts that do not look like one
 const PLAIN = without(
-  '.icon-button', '.plain', '[role]', '.brand', '.datetimeshortcuts *', '.selector-chooseall', '.selector-clearall',
+  '.icon-button', '.plain', '[role="menuitem"]', '[role="option"]', '[role="tab"]', '.brand', '.datetimeshortcuts *', '.selector-chooseall', '.selector-clearall',
   '.selector-chooser *', '.calendarbox *', '.clockbox *',
 );
 

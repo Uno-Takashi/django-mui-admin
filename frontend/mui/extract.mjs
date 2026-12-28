@@ -25,6 +25,18 @@ const LOGICAL = {
   'padding-right': 'padding-inline-end',
 };
 const OLD = /^-(?:moz|ms|webkit)-(?!tap-highlight)/;
+// Parts and states that this theme does not have, or writes by hand
+const LEFT_OUT = new RegExp(
+  [
+    '::-moz-focus-inner',
+    'MuiChip-(?:avatar|clickable|deleteIcon|icon)',
+    'MuiDialogTitle-root\\+',
+    'Mui-error',
+    'MuiIconButton-loading',
+    'MuiListItem(?:Icon-root|Text-inset|Text-root)',
+    'MuiDivider-(?:inset|root)',
+  ].join('|'),
+);
 
 function render(element, theme) {
   const cache = createCache({ key: 'x', stylisPlugins: [] });
@@ -49,6 +61,8 @@ function rulesOf({ html, styles }, slot, states) {
         for (const selector of node.props) rules.push([conditions, selector.replaceAll(`.x-${name}`, '&'), declarations]);
       } else if (node.type === '@media') {
         visit(node.children, [...conditions, node.value]);
+      } else if (node.type.startsWith('@')) {
+        throw new Error(`${slot} has a rule of a kind that nobody reads: ${node.value}`);
       }
     }
   };
@@ -59,8 +73,8 @@ function rulesOf({ html, styles }, slot, states) {
 
   return rules.flatMap(([conditions, selector, declarations]) => {
     for (const [from, to] of Object.entries({ ...STATES, ...states })) selector = selector.replaceAll(from, to);
-    // What belongs to parts that this theme does not have
-    if (/\.(?:Mui|Private)|::?-(?:moz|ms|webkit)-/.test(selector)) return [];
+    if (LEFT_OUT.test(selector)) return [];
+    if (/\.(?:Mui|Private)|::?-(?:moz|ms|webkit)-/.test(selector)) throw new Error(`${slot} has an unknown part: ${selector}`);
     return [[conditions.join(' and ').replaceAll(' and @media', ' and'), selector.replace('*:where', ':where'), declarations]];
   });
 }
@@ -80,6 +94,7 @@ function flatten(rules) {
       name = LOGICAL[name] ?? (name === 'color-adjust' ? 'print-color-adjust' : name);
       if (name === 'text-align') value = value.replace('left', 'start').replace('right', 'end');
       if (name === 'font-family') value = 'var(--font-family)';
+      if (name === 'text-transform') value = value.replace('uppercase', 'var(--capitals)');
       for (const other of [...properties.keys()]) if (other === name || isPartOf(other, name)) properties.delete(other);
       properties.set(name, value);
     }

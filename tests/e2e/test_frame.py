@@ -121,3 +121,26 @@ def test_no_ripple_with_reduced_motion(goto):
     page.mouse.down()
     expect(page.locator(".ripple")).to_have_count(0)
     page.mouse.up()
+
+
+def test_the_colour_scheme_beside_the_picture_of_the_login_page(watched, live_server, configure, db):
+    configure(LOGIN={"image": "/static/mui_admin/img/arrow-down.svg"})
+    for language in ("en", "ar"):
+        cookie = {"name": "django_language", "value": language, "url": live_server.url}
+        watched.context.add_cookies([cookie])
+        watched.goto(f"{live_server.url}/admin/login/")
+        expect(watched.locator("html")).to_have_attribute("dir", "rtl" if language == "ar" else "ltr")
+        picture = watched.locator(".login-image").bounding_box()
+        tools = watched.locator(".header-tools").bounding_box()
+        assert not picture["x"] <= tools["x"] + tools["width"] / 2 <= picture["x"] + picture["width"], (
+            language
+        )
+
+
+def test_buttons_without_capitals(goto, library):
+    page = goto(f"library/book/{library.pk}/change/")
+    capitals = """() => [...document.querySelectorAll('*')]
+        .filter((element) => getComputedStyle(element).textTransform === 'uppercase').length"""
+    assert page.evaluate(capitals) > 5
+    page.evaluate("document.documentElement.style.setProperty('--capitals', 'none')")
+    assert page.evaluate(capitals) == 0

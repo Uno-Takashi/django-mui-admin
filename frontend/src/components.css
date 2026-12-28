@@ -33,6 +33,9 @@
 [data-tone="primary"] {
   --part-color: var(--primary);
 }
+[data-tone="secondary"] {
+  --part-color: var(--mui-palette-secondary-main);
+}
 [data-tone="success"] {
   --part-color: var(--mui-palette-success-main);
 }
@@ -160,17 +163,21 @@
   display: flex;
   block-size: 4px;
   overflow: hidden;
-  background-color: color-mix(in oklch, var(--part-color), var(--progress-tint));
+  background-color: color-mix(in oklch, var(--track-color, var(--part-color)), var(--progress-tint));
 
   &[role="img"] {
     block-size: 8px;
     background-color: var(--selected);
+  }
+  &[data-tone="warning"] {
+    --track-color: var(--mui-palette-warning-light);
   }
   &:dir(rtl) > svg {
     transform: scaleX(-1);
   }
   rect {
     fill: var(--part-color);
+    shape-rendering: crispEdges;
 
     /* A gap between the parts */
     &:not(:only-child) {

@@ -3,6 +3,7 @@
 import colorsys
 import math
 import re
+from functools import lru_cache
 from typing import NamedTuple
 
 from .errors import ThemeError
@@ -10,7 +11,7 @@ from .errors import ThemeError
 _HEX = re.compile(r"#([0-9a-f]{3}|[0-9a-f]{6})\Z", re.IGNORECASE)
 _RGB = re.compile(r"(?:rgb\(\s*)?(\d{1,3})[ ,]+(\d{1,3})[ ,]+(\d{1,3})\s*\)?\Z")
 _HSL = re.compile(r"hsl\(\s*(\d*\.?\d+)(?:deg)?[\s,]+(\d*\.?\d+)%[\s,]+(\d*\.?\d+)%\s*\)\Z")
-_OKLCH = re.compile(r"oklch\(\s*([\d.]+)(%?)\s+([\d.]+)(%?)\s+([\d.]+)(?:deg)?\s*\)\Z")
+_OKLCH = re.compile(r"oklch\(\s*(\d*\.?\d+)(%?)\s+(\d*\.?\d+)(%?)\s+(\d*\.?\d+)(?:deg)?\s*\)\Z")
 
 
 class Channels(NamedTuple):
@@ -51,11 +52,13 @@ def channels_of(text: str) -> Channels:
     """A colour in hexadecimal, `rgb()`, `hsl()` or `oklch()` notation, or as `R G B`."""
     text = text.strip()
     if match := _OKLCH.match(text.replace("none", "0")):
-        return _from_oklch(
+        color = _from_oklch(
             float(match[1]) / (100 if match[2] else 1),
             float(match[3]) * (0.004 if match[4] else 1),
             float(match[5]),
         )
+        # OKLCH has colours that sRGB cannot show.
+        return Channels(*(min(max(value, 0.0), 1.0) for value in color))
     if match := _HEX.match(text):
         size = len(match[1]) // 3
         values = [int(match[1][i * size : (i + 1) * size] * (3 - size), 16) / 255 for i in range(3)]
@@ -103,6 +106,7 @@ def hexadecimal(color: Channels) -> str:
     return "#" + "".join(f"{encode(value):02x}" for value in color)
 
 
+@lru_cache(maxsize=1024)
 def shade(hue: Hue, tone: float) -> Channels:
     """The colour of this hue whose L* is `tone`, with as much of the chroma as sRGB can show there."""
     tone = min(max(tone, 0.0), 100.0)

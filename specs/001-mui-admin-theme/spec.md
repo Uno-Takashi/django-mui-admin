@@ -193,7 +193,7 @@ A developer replaces the index with cards, tables, progress bars, trackers and c
 - **SC-005**: Every setting, option, filter and widget is described in the documents; a test compares them with the code.
 - **SC-006**: Text and controls meet a contrast ratio of 4.5:1 in both modes, with the default theme and with every accent
   colour.
-- **SC-007**: Beside the real component, each part looks the same: less than 1 percent of the pixels differ.
+- **SC-007**: Beside the real component, each part looks the same: the pixels that differ are at the edges of the letters and lines of fields.
 
 ## Assumptions
 

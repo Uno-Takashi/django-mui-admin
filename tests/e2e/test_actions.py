@@ -2,7 +2,9 @@ import datetime
 import re
 
 import pytest
+from django import forms
 from django.utils.timezone import make_aware
+from example.shop.forms import SendForm
 from example.shop.models import Customer, Order
 from playwright.sync_api import expect
 
@@ -122,3 +124,12 @@ def test_button_beside_save(goto, order):
     page.get_by_role("button", name="Save and mark as paid").click()
     expect(page.get_by_text("is saved and paid")).to_be_visible()
     assert (status(order), order.note) == ("paid", "Gift")
+
+
+def test_slider_in_a_dialog(row, monkeypatch):
+    slider = forms.IntegerField(initial=8, widget=forms.NumberInput({"type": "range", "min": 0, "max": 10}))
+    monkeypatch.setitem(SendForm.base_fields, "tracking_code", slider)
+    row.get_by_role("button", name="Actions").click()
+    row.get_by_role("menuitem", name="Send").click()
+    part = "(input) => input.style.getPropertyValue('--part')"
+    assert row.page.locator("dialog[open] input[type=range]").evaluate(part) == "0.8"

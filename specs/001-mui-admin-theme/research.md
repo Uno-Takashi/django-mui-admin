@@ -74,9 +74,10 @@ Text fields, selects, check boxes, radio buttons, switches and sliders are writt
 the values of Material UI. The shapes of check boxes and radio buttons come from its icons (`frontend/mui/shapes.mjs`).
 
 **Check**: `frontend/mui/looks.mjs` puts 31 real components and the same parts of the theme on two pages.
-`tests/e2e/test_looks.py` compares their pictures in light and dark, in three browsers. In Chromium 21 of them do not differ
-in a single pixel, and none in more than 0.3 percent: the label of a field is scaled down by a transform there and set in
-a smaller size here.
+`tests/e2e/test_looks.py` compares their pictures in light and dark, in three browsers. It counts what is drawn, not the empty space
+around it. 22 parts look the same, two differ in less than 0.5 percent (slider, progress bar), and up to seven kinds of fields
+in 3 to 12 percent, at the edges of lines and small letters: the label of a field is scaled down by a transform there and set
+in a smaller size here. The same test hides icons, texts, fields and round corners to see that it notices.
 
 **Where the theme differs on purpose**
 
@@ -85,6 +86,8 @@ a smaller size here.
 | Text on filled parts | A contrast of 3 is enough | 4.5 | WCAG AA |
 | Outlined and text buttons for warnings and hints | The main colour | The colour of the text in alerts | The main colour has 3.1 on white |
 | Text in empty and disabled fields | Black with 42 and 38 percent | The secondary text colour | It carries meaning |
+| Red under the pointer and in dialogs, in dark mode | The main colour | The colour of the text in alerts | The main colour has less than 4.5 there |
+| Filled parts under the pointer | The dark tone | A lighter one if the text on it is black | It would have 2.7 |
 | Focus | A pulsing ripple | A ring | Needs no script, and stays in forced colours |
 | Lines of the table | 53 pixels | 52 | The data grid's rows |
 

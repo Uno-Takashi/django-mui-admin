@@ -50,10 +50,12 @@ def test_settings_are_checked(configure):
         THEME="blue",
         FORMS={},
         SIDEBAR={"navigation": [{"items": [{"title": "x", "icon": "no-such-icon"}, {"icon": "person"}]}]},
+        ACCOUNT={"navigation": [{"title": "y", "icon": "neither-this"}]},
     )
     assert ids(check_settings(None)) == [
         "mui_admin.W001",
         "mui_admin.E003",
+        "mui_admin.W002",
         "mui_admin.W002",
     ]
 

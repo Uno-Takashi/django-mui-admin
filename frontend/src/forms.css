@@ -216,6 +216,10 @@ fieldset.module {
     white-space: normal;
   }
 }
+/* The button for a new password, below the old one */
+.form-field p:has(> .button) {
+  margin-block-start: var(--space-2);
+}
 .control > input[type="number"] {
   max-inline-size: 12rem;
 }
@@ -390,7 +394,7 @@ form[data-compressed] {
   font-weight: 500;
   line-height: 1.75;
   letter-spacing: 0.02857em;
-  text-transform: uppercase;
+  text-transform: var(--capitals);
   text-decoration: none;
   color: var(--primary);
   border-radius: var(--radius);
