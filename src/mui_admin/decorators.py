@@ -64,7 +64,7 @@ def _label(value: Any, label: Any) -> str:
 def _header(value: Any, _option: Any) -> str:
     """`[title, subtitle, initials, image]`, of which only the title is needed.
 
-    The image is `{"path": ..., "squared": ..., "borderless": ...}` and replaces the initials.
+    The image is `{"path": ..., "squared": ...}` and replaces the initials.
     """
     title, subtitle, *extras = [*value, None]
     image = next((extra for extra in extras if isinstance(extra, Mapping) and extra.get("path")), None)

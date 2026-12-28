@@ -43,14 +43,14 @@ All templates are in `mui_admin/components/`:
 | Component | Values |
 |---|---|
 | `button.html` | `href`, or `submit`, `name`, `value`, `form`; `variant`, `size`, `icon`, `title`, `attrs` |
-| `card.html` | `title`, `description`, `title_icon`, `icon`, `label`, `action`, `footer`, `href`, `size` |
+| `card.html` | `title`, `description`, `title_icon`, `icon`, `label`, `action`, `footer`, `href`, `size`; `title_class`, `icon_class` |
 | `chart/bar.html`, `chart/line.html` | `data`, `options`, `height`, `width`, `label`, `tooltip` |
-| `container.html` | Centres its content |
+| `container.html` | Centres its content, at most 1200 pixels wide |
 | `flex.html` | Its content in a row, or with `col` in a column |
 | `icon.html` | The name of the icon is the content |
 | `link.html` | `href`, `icon`, `external` |
 | `navigation.html` | `items` with `title`, `link`, `icon`, `active`; `label` |
-| `progress.html` | `title`, `description`, `value`, `color`; or `items` with `title`, `value`, `color` |
+| `progress.html` | `title`, `description`, `value`, `color`, `progress_class`; or `items` with `title`, `value`, `color` |
 | `separator.html` | `vertical` |
 | `table.html` | `table` with `headers`, `rows`, `empty`; `title`, `height` |
 | `text.html`, `title.html` | Only their content |
@@ -66,7 +66,8 @@ Icons in your own markup: `{% icon "local_shipping" %}`.
 Colours, grid and tooltips follow the theme, in light and in dark. Up to eight series have their own colours.
 
 - `label` is the name of the chart for screen readers. Every chart also offers its numbers as a table.
-- `suffixYAxis` in a dataset puts a unit behind the numbers.
+- `suffixYAxis` in a dataset puts a unit behind the numbers. `displayXAxis` and `displayYAxis` hide an axis with `False`,
+  and `maxTicksXLimit` limits the labels below.
 - The script of Chart.js is loaded only on pages with a chart.
 
 ### Components with their own data

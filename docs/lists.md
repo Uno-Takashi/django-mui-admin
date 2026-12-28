@@ -36,8 +36,8 @@ class CustomerAdmin(ModelAdmin):
 | Argument | The method returns |
 |---|---|
 | `label=True`, a colour, or `{value: colour}` | The value, or the value and its text |
-| `header=True` | Title and second line, then optionally initials, or `{"path": ..., "squared": ..., "borderless": ...}` for a picture |
-| `dropdown=True` | `{"title": ..., "items": [{"title": ..., "link": ...}]}`, or `"content"` with finished HTML instead of `items` |
+| `header=True` | Title and second line, then optionally initials, or `{"path": ..., "squared": ...}` for a picture |
+| `dropdown=True` | `{"title": ..., "items": [{"title": ..., "link": ...}]}`, or `"content"` with finished HTML instead of `items`. Optionally `"width"` and `"max_height"` in pixels, and `"striped"` |
 | `image=True` | An address, or an image field |
 
 Use one of them at a time. `wrapper_class` puts a class around any of them. An empty value stays Django's empty value.

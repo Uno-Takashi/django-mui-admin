@@ -31,10 +31,8 @@ languages, light and dark. Saving and running actions need a server, so they do 
 
 ## Installation
 
-Not released yet. Until then:
-
 ```bash
-pip install git+https://github.com/Uno-Takashi/django-mui-admin
+pip install django-mui-admin
 ```
 
 Put it **before** `django.contrib.admin`:
@@ -109,7 +107,7 @@ MUI_ADMIN = {
 
 ## Licence
 
-MIT. Parts of Material UI, its icons, the font Roboto and Chart.js are included; see
+MIT. Parts of Material UI, its icons, the font Roboto, Chart.js and Django's templates are included; see
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 This project is not affiliated with MUI, Google or Django. "MUI" and "Material UI" name the design that it follows.

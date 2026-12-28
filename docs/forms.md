@@ -110,7 +110,7 @@ class ProductForm(forms.ModelForm):
 | `AdminExpandableTextareaWidget` | Grows with its content |
 | `AdminPrefixSuffixInputWidget` | Fixed text or icons beside the field: `prefix`, `suffix`, `prefix_icon`, `suffix_icon` |
 | `AdminTextInputWidget` | The usual text field, for code that names it |
-| `ArrayWidget` | A list of values, for an `ArrayField` of PostgreSQL. With `as_json=True` for a list in a `JSONField`. `ArrayWidget(forms.NumberInput, as_json=True)` keeps numbers as numbers |
+| `ArrayWidget` | A list of values, for an `ArrayField` of PostgreSQL. With `as_json=True` for a list in a `JSONField`. `ArrayWidget(forms.NumberInput, as_json=True)` keeps numbers as numbers, `ArrayWidget(choices=[...])` offers choices |
 
 In own templates, show an `ArrayWidget` for an `ArrayField` with `{{ form.tags|styled }}`. Django joins the values of this
 field with commas, and only the filter knows the values themselves.

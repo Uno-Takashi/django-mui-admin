@@ -64,3 +64,16 @@ def test_pages_without_a_chart_load_no_chart_scripts(goto):
     expect(page.get_by_role("progressbar", name="Orders")).to_be_visible()
     assert page.evaluate("typeof Chart") == "undefined"
     assert get_user_model().objects.exists()
+
+
+def test_a_container_is_centred(page):
+    page.set_viewport_size({"width": 1920, "height": 900})
+    left, width, right = page.locator(".dashboard-section").evaluate(
+        """section => {
+          const box = section.appendChild(document.createElement('div'));
+          box.className = 'container';
+          const [outer, inner] = [section, box].map(element => element.getBoundingClientRect());
+          return [inner.left - outer.left, inner.width, outer.right - inner.right];
+        }"""
+    )
+    assert (left, width, right) == (120, 1200, 120)

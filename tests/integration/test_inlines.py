@@ -20,7 +20,7 @@ from example.shop.models import (
     Subscription,
 )
 
-from mui_admin.admin import GenericTabularInline
+from mui_admin.admin import GenericTabularInline, TabularInline
 from mui_admin.contrib.inlines.admin import NonrelatedTabularInline
 
 PLACED = make_aware(datetime.datetime(2026, 3, 1))
@@ -521,3 +521,14 @@ def test_readonly_preprocess_fields(admin, order_url, option):
         readonly_preprocess_fields={"quantity": lambda x: f"{x} pcs"},
     )
     assert '<div class="readonly">1 pcs</div>' in group(admin.get(order_url), "lines")
+
+
+@pytest.mark.parametrize("base", [TabularInline, GenericTabularInline, NonrelatedTabularInline])
+def test_an_unknown_ordering_field_is_reported(base):
+    class Inline(base):
+        model = Attachment if base is GenericTabularInline else OrderLine
+        ordering_field = "positon"
+
+    [error] = Inline(Order, django_admin.site).check()
+    assert error.id == "mui_admin.E014"
+    assert "'positon'" in error.msg

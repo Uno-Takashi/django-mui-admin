@@ -153,6 +153,7 @@ function buildNotices() {
     ['Material UI icons', version('@mui/icons-material'), 'the icons', text('@mui/icons-material')],
     ['Material Icons by Google', '', 'the icons', readFileSync(join(here, 'licenses/material-icons.txt'), 'utf8').trim()],
     ['Roboto', version(FONT), 'the fonts', text(FONT)],
+    ['Django', '', 'the templates', readFileSync(join(here, 'licenses/django.txt'), 'utf8').trim()],
     ['Chart.js', version('chart.js'), '`chart.umd.min.js`', text('chart.js')],
     ['@kurkle/color', version('@kurkle/color'), '`chart.umd.min.js`', text('@kurkle/color')],
   ].map(([name, number, used, license]) => `## ${`${name} ${number}`.trim()}\n\nPart of ${used}.\n\n\`\`\`text\n${license}\n\`\`\`\n`);

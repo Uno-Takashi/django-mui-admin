@@ -7,7 +7,8 @@ from django.contrib.admin.utils import flatten_fieldsets
 from django.contrib.contenttypes.admin import GenericStackedInline as DjangoGenericStackedInline
 from django.contrib.contenttypes.admin import GenericTabularInline as DjangoGenericTabularInline
 from django.contrib.contenttypes.models import ContentType
-from django.core.exceptions import ValidationError
+from django.core import checks
+from django.core.exceptions import FieldDoesNotExist, ValidationError
 from django.core.paginator import Page, Paginator
 from django.db.models import Max, Model, QuerySet
 from django.http import HttpRequest
@@ -99,6 +100,18 @@ class InlineMixin:
     """A badge with the number of objects, or with the result of `get_count(request, obj)`."""
     show_title = True
     tab = False
+
+    def check(self, **kwargs: Any) -> list[checks.CheckMessage]:
+        return [*super().check(**kwargs), *self._check_ordering_field()]
+
+    def _check_ordering_field(self) -> list[checks.CheckMessage]:
+        try:
+            if self.ordering_field:
+                self.opts.get_field(self.ordering_field)
+        except FieldDoesNotExist:
+            message = f"'ordering_field' refers to {self.ordering_field!r}, no field of {self.opts.label}."
+            return [checks.Error(message, obj=type(self), id="mui_admin.E014")]
+        return []
 
     def get_ordering(self, request: HttpRequest) -> Any:
         ordering = super().get_ordering(request)

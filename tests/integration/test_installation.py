@@ -60,6 +60,58 @@ def test_settings_are_checked(configure):
     ]
 
 
+@pytest.mark.parametrize(
+    ("option", "value"),
+    [
+        ("THEME_ACCENT", "indgo"),
+        ("THEME_BASE", "no colour"),
+        ("COLORS", {"primry": "indigo"}),
+        ("COLORS", {"primary": {"100": "#fff"}}),
+        ("TOKENS", {"dark": {"primary.main": "red; }"}}),
+        ("BORDER_RADIUS", "8"),
+    ],
+)
+def test_a_look_that_no_page_could_show_is_reported(configure, option, value):
+    configure(**{option: value})
+    assert ids(check_settings(None)) == ["mui_admin.E004"]
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        {"THEME_ACCENT": "deepPurple", "COLORS": {"error": "#b00020"}, "BORDER_RADIUS": "0.5rem"},
+        {"THEME_ACCENT": lambda request: request.user.colour, "TOKENS": {"dark": lambda request: {}}},
+        {"COLORS": "example.callbacks.theme"},
+    ],
+)
+def test_a_look_that_is_fine_or_known_only_during_a_request(configure, config):
+    configure(**config)
+    assert check_settings(None) == []
+
+
+def test_keys_inside_a_part_are_checked(configure):
+    configure(
+        SIDEBAR={"show_serach": True, "navigation": []},
+        COMMAND={"search_models": True, "history": 1},
+        LANGUAGE_FLAGS={"ja": "J"},
+    )
+    assert [message.msg for message in check_settings(None)] == [
+        "MUI_ADMIN['COMMAND'] has an unknown key 'history'.",
+        "MUI_ADMIN['SIDEBAR'] has an unknown key 'show_serach'.",
+    ]
+
+
+def test_the_setting_of_an_own_site_is_checked(settings):
+    class BackOffice(MuiAdminSite):
+        settings_name = "BACK_OFFICE"
+
+    settings.BACK_OFFICE = {"SITE_SYMBL": "home", "THEME_ACCENT": "indgo"}
+    site = BackOffice(name="back-office")
+    messages = check_settings(None)
+    assert ids(messages) == ["mui_admin.W001", "mui_admin.E004"]
+    assert all(message.msg.startswith("BACK_OFFICE") for message in messages), site
+
+
 def test_no_settings_are_fine():
     assert check_settings(None) == []
 

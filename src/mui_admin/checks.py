@@ -7,7 +7,9 @@ from django.core import checks
 
 from .adapters.icons import exists
 from .adapters.settings import DEFAULTS, IGNORED, SETTINGS_NAME
+from .adapters.theme import read_theme
 from .adapters.values import load
+from .domain.errors import ThemeError
 
 
 def check_installation(app_configs: Any, **kwargs: Any) -> list[checks.CheckMessage]:
@@ -31,28 +33,60 @@ def check_installation(app_configs: Any, **kwargs: Any) -> list[checks.CheckMess
 
 
 def check_settings(app_configs: Any, **kwargs: Any) -> list[checks.CheckMessage]:
-    config = getattr(settings, SETTINGS_NAME, {})
-    return [*_check_keys(config), *_check_theme(config), *_check_icons(config)]
+    return [message for name in _settings_names() for message in _check_dictionary(name)]
 
 
-def _check_keys(config: Mapping[str, Any]) -> Iterator[checks.CheckMessage]:
-    for key in sorted(set(config) - set(DEFAULTS) - IGNORED):
-        yield checks.Warning(f"{SETTINGS_NAME} has an unknown key {key!r}.", id="mui_admin.W001")
+def _settings_names() -> list[str]:
+    """The setting of the theme, and those of the project's own sites."""
+    if not apps.is_installed("django.contrib.admin"):
+        return [SETTINGS_NAME]
+    from django.contrib.admin.sites import all_sites
+
+    own = {getattr(site, "settings_name", SETTINGS_NAME) for site in all_sites} - {SETTINGS_NAME}
+    return [SETTINGS_NAME, *sorted(own)]
 
 
-def _check_theme(config: Mapping[str, Any]) -> Iterator[checks.CheckMessage]:
+def _check_dictionary(name: str) -> Iterator[checks.CheckMessage]:
+    config = getattr(settings, name, {})
+    yield from _check_keys(name, config)
+    yield from _check_mode(name, config)
+    yield from _check_look(name)
+    yield from _check_icons(name, config)
+
+
+def _check_keys(name: str, config: Mapping[str, Any]) -> Iterator[checks.CheckMessage]:
+    unknown = [(name, key) for key in sorted(set(config) - set(DEFAULTS) - IGNORED)]
+    for part, known in DEFAULTS.items():
+        if known and isinstance(known, dict) and isinstance(given := config.get(part), Mapping):
+            unknown += [(f"{name}[{part!r}]", key) for key in sorted(set(given) - set(known))]
+    for place, key in unknown:
+        yield checks.Warning(f"{place} has an unknown key {key!r}.", id="mui_admin.W001")
+
+
+def _check_mode(name: str, config: Mapping[str, Any]) -> Iterator[checks.CheckMessage]:
     theme = load(config.get("THEME"))
     if not callable(theme) and theme not in (None, "light", "dark"):
-        yield checks.Error(
-            f"{SETTINGS_NAME}['THEME'] must be 'light', 'dark' or a function.", id="mui_admin.E003"
-        )
+        yield checks.Error(f"{name}['THEME'] must be 'light', 'dark' or a function.", id="mui_admin.E003")
 
 
-def _check_icons(config: Mapping[str, Any]) -> Iterator[checks.CheckMessage]:
-    for name in sorted(_icon_names(config)):
-        if not exists(name):
+def _check_look(name: str) -> Iterator[checks.CheckMessage]:
+    try:
+        read_theme(name, _constant)
+    except ThemeError as error:
+        yield checks.Error(f"{name}: {error}", id="mui_admin.E004")
+
+
+def _constant(value: Any) -> Any:
+    """What a function returns is only known during a request."""
+    loaded = load(value)
+    return None if callable(loaded) else loaded
+
+
+def _check_icons(name: str, config: Mapping[str, Any]) -> Iterator[checks.CheckMessage]:
+    for icon in sorted(_icon_names(config)):
+        if not exists(icon):
             yield checks.Warning(
-                f"The icon {name!r} in {SETTINGS_NAME} is unknown; a circle is shown instead.",
+                f"The icon {icon!r} in {name} is unknown; a circle is shown instead.",
                 hint="Use a name from https://mui.com/material-ui/material-icons/.",
                 id="mui_admin.W002",
             )

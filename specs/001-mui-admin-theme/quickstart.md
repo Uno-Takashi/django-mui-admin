@@ -24,7 +24,7 @@ sign in as `admin` with the password `admin`.
 | Story | Check |
 |---|---|
 | US1 | Open Users (a plain admin class): list, form and delete pages are themed |
-| US2 | `uv run nox` passes; on 6.1 a book's change form offers "Archive" |
+| US2 | `uv run nox` passes |
 | US3 | The sidebar shows groups, icons and a badge; a user without permission sees fewer items |
 | US4 | Orders: buttons above the list, on rows, on the form, next to Save, and some with a dialog |
 | US5 | Products: open Filters, apply a price range. Orders: a date range |
