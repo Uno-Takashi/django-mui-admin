@@ -224,6 +224,16 @@ def test_the_tooltip_of_a_missing_value(page, configure, goto):
     assert hover(page, bars, 1, 0) == [["Sold", "May", "3"]]
 
 
+def test_the_script_of_the_charts_does_not_arrive(page, goto):
+    page.route("**/chart*.js", lambda route: route.abort())
+    page = goto()
+    expect(page.locator("html[data-ready]")).to_have_count(1)
+    page.wait_for_load_state("networkidle")
+    # The browser reports the file, the script does not add an error of its own.
+    assert not [problem for problem in page.problems if "Event" in problem]
+    page.problems.clear()
+
+
 def test_a_chart_that_fails_leaves_the_others(page, configure, goto):
     options = {"scales": {"x": {"type": "time"}}}
     configure(DASHBOARD_CALLBACK=lambda *args: {**dashboard(*args), "from_zero": options})

@@ -58,6 +58,7 @@ def test_the_address_of_a_tab_of_another_app(goto, library, watched):
 
 def test_stylesheets_of_django(goto, library, configure, form):
     """Other apps load them again."""
+    height = form.locator(".submit-row a.deletelink").first.bounding_box()["height"]
     configure(STYLES=["/static/admin/css/forms.css", "/static/admin/css/widgets.css"])
     library.genres.add(Genre.objects.create(name="Novel"))
     page = goto(f"library/book/{library.pk}/change/")
@@ -74,10 +75,11 @@ def test_stylesheets_of_django(goto, library, configure, form):
         return [probe(color), probe(backgroundColor)];
     }""")
     assert sum(abs(a - b) for a, b in zip(*colors, strict=True)) > 300
+    own = page.locator(".submit-row a.button.deletelink").first
     add(page, '<div class="submit-row"><a class="deletelink" href="#x">Delete it</a></div>')
-    link = page.get_by_role("link", name="Delete it")
-    assert link.evaluate("link => link.scrollHeight <= link.clientHeight")
-    assert link.bounding_box()["height"] >= 30
+    for link in (own, page.get_by_role("link", name="Delete it")):
+        assert link.evaluate("link => link.scrollHeight <= link.clientHeight")
+        assert link.bounding_box()["height"] == height
 
 
 def test_a_filter_for_dates(goto, library, configure, form):
@@ -117,3 +119,16 @@ def test_a_row_of_a_stacked_inline_from_another_template(form):
     )
     heading = form.get_by_role("heading", name="First").bounding_box()
     assert form.locator("label[for=other]").bounding_box()["y"] >= heading["y"] + heading["height"]
+
+
+def test_a_filter_with_the_template_of_django(goto, library):
+    page = goto("library/book/")
+    panel = page.locator("details[data-filter-title]").first
+    looks = """details => {
+        const { listStyleType, paddingInlineStart } = getComputedStyle(details.querySelector('ul'));
+        const { display, textDecorationLine } = getComputedStyle(details.querySelector('a'));
+        return [listStyleType, paddingInlineStart, display, textDecorationLine];
+    }"""
+    expected = panel.evaluate(looks)
+    panel.evaluate("details => details.classList.remove('filter')")
+    assert panel.evaluate(looks) == expected

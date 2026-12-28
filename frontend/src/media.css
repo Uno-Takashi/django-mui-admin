@@ -69,7 +69,7 @@
     forced-color-adjust: none;
   }
   [role="option"][aria-selected="true"],
-  :is(.filter, .calendar) .selected > a {
+  :is(.filter, [data-filter-title], .calendar) .selected > a {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }

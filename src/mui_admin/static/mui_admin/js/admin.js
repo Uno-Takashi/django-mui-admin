@@ -848,10 +848,11 @@
     document.addEventListener('formset:added', () => setTimeout(makeAccessible));
   };
 
-  // Charts. Chart.js is large, so only a page with a chart loads it.
+  // Charts. Chart.js is large, so only a page with a chart loads it. The answer is false if it does not arrive.
   const load = (src) =>
-    new Promise((resolve, reject) => {
-      const script = Object.assign(document.createElement('script'), { nonce, src, onload: resolve, onerror: reject });
+    new Promise((resolve) => {
+      const script = Object.assign(document.createElement('script'), { nonce, src });
+      for (const type of ['load', 'error']) script.addEventListener(type, () => resolve(type === 'load'));
       document.head.append(script);
     });
   // A canvas knows no variables, so every colour in the options becomes what it is on the page at this moment.
@@ -1023,7 +1024,8 @@
     // A canvas does not draw its texts again when their font arrives. Every script has a file, and all have the space.
     const texts = JSON.stringify(charts.map(({ dataset }) => [JSON.parse(dataset.chart), JSON.parse(dataset.options)]));
     const font = document.fonts.load(`12px ${fontFamily}`, texts.replaceAll(/\s/g, '')).catch(() => {});
-    await Promise.all([load(charts[0].dataset.script), font]);
+    const [isLoaded] = await Promise.all([load(charts[0].dataset.script), font]);
+    if (!isLoaded) return;
     Object.assign(Chart.defaults, { animation: false, locale: root.lang });
     Chart.defaults.font.family = fontFamily;
     Chart.Interaction.modes.place = findPlace;

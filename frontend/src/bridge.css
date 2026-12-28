@@ -110,11 +110,16 @@ div.breadcrumbs {
 .deletelink:not(.button) {
   color: var(--danger);
 }
-/* Django's `forms.css` gives them another height. */
-.submit-row > :is(.closelink, .deletelink, .cancel-link):not(.button) {
+/* Other packages load Django's `forms.css` again, which gives them another height. */
+.submit-row > :is(.closelink, .deletelink, .cancel-link) {
+  display: inline-flex !important;
   block-size: auto !important;
   padding: 5px 15px !important;
   line-height: 1.75 !important;
+
+  &.button {
+    padding: 6px 16px !important;
+  }
 }
 /* django-parler has no text for it. */
 .parler-language-tabs .deletelink {

@@ -394,7 +394,8 @@ dialog.sheet {
     inset-inline-end: var(--space-3);
   }
 }
-.filter {
+/* Templates of other packages and projects have only the attribute, as Django's own. */
+:is(.filter, [data-filter-title]) {
   & + & {
     border-block-start: 1px solid var(--border);
   }
