@@ -53,6 +53,18 @@ def test_move_a_row_with_the_keyboard(categories):
     assert saved(categories) == expected
 
 
+def test_an_action_asks_before_a_new_order_is_lost(categories):
+    asked = []
+    categories.on("dialog", lambda dialog: (asked.append(dialog.message), dialog.dismiss()))
+    categories.get_by_role("button", name="Move: Home").press("ArrowDown")
+    categories.locator(".action-select").first.check()
+    categories.locator("select[name=action]").select_option("delete_selected")
+    categories.get_by_role("button", name="Run").click()
+    assert len(asked) == 1
+    assert "unsaved changes" in asked[0]
+    assert names(categories)[0] == "Kitchen"
+
+
 def test_sections_of_a_row(goto, order):
     page = goto("shop/order/")
     button = page.get_by_role("button", name="Details: 2026-1")

@@ -31,6 +31,7 @@
 
   // Where the arrow keys, Home and End lead in a list
   const neighbourOf = (event, items, before, after) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return null; // Belongs to the browser
     const index = items.indexOf(event.target.closest('[role]'));
     const places = { [before]: index - 1, [after]: (index + 1) % items.length, Home: 0, End: -1 };
     if (!(event.key in places)) return null;
@@ -63,6 +64,7 @@
         follow();
         addEventListener('scroll', follow, { capture: true, signal });
         addEventListener('resize', follow, { signal });
+        document.addEventListener('focusin', ({ target }) => !menu.parentElement.contains(target) && menu.hidePopover(), { signal });
         menu.addEventListener('toggle', () => listening.abort(), { once: true });
         $('[role="menuitem"]', menu)?.focus();
       },
@@ -70,7 +72,12 @@
     );
     document.addEventListener('keydown', (event) => {
       const menu = event.target.closest('[role="menu"]');
-      if (menu) neighbourOf(event, $$('[role="menuitem"]', menu), 'ArrowUp', 'ArrowDown')?.focus();
+      if (menu && event.key === 'Tab') {
+        // The browser then goes on from the button.
+        const panel = menu.closest('[popover]');
+        panel.hidePopover();
+        $(':scope > [popovertarget]', panel.parentElement).focus();
+      } else if (menu) neighbourOf(event, $$('[role="menuitem"]', menu), 'ArrowUp', 'ArrowDown')?.focus();
     });
   };
 
@@ -255,7 +262,7 @@
       update();
     });
     input.addEventListener('keydown', (event) => {
-      if (event.isComposing) return;
+      if (event.isComposing || event.keyCode === 229) return; // Safari ends the input of Japanese before this event.
       if (event.key === 'Enter') {
         const item = chosen();
         if (isWaiting) opensFirst = true;
@@ -342,6 +349,7 @@
       // The ordinary form shows what is wrong.
     }
     dialog.ariaBusy = null;
+    if (!dialog.open) return; // Closed in the meantime
     if (answer?.headers.get(HEADER) === 'invalid') {
       form.replaceChildren(...$('form', parse(await answer.text())).childNodes);
       markParts(dialog);
@@ -512,7 +520,7 @@
     const guarded = $('form[data-warn-unsaved]');
     if (!guarded) return;
     const contents = () => {
-      const lists = $$('.selector select', guarded).map((select) => select.name);
+      const lists = $$('.selector select, .actions select', guarded).map((select) => select.name);
       return JSON.stringify([
         [...new FormData(guarded)].filter(([name]) => !lists.includes(name)).map(([name, value]) => [name, value.name ?? value]),
         $$('.selector-chosen option', guarded).map((option) => option.value),
@@ -520,17 +528,31 @@
     };
     let before = null;
     let isSaving = false;
-    addEventListener('load', () => {
-      if (!$('.errornote', guarded)) before = contents();
+    let isChanged = Boolean($('.errornote', guarded));
+    guarded.addEventListener('input', (event) => {
+      if (before === null && event.isTrusted) isChanged = true; // While the page still loads
     });
-    guarded.addEventListener('submit', () => (isSaving = true));
+    addEventListener('load', () => {
+      if (!isChanged) before = contents();
+    });
+    // The button for the actions above the form does not save it.
+    guarded.addEventListener('submit', ({ submitter }) => (isSaving = submitter?.name !== 'index'));
     addEventListener('beforeunload', (event) => {
-      if (!isSaving && contents() !== before) event.preventDefault();
+      if (!isSaving && (before === null ? isChanged : contents() !== before)) event.preventDefault();
     });
   };
 
+  // A date and its time are two fields.
+  const partsOf = (form, name) => [0, 1].map((index) => form.elements.namedItem(`${name}_${index}`)).filter(Boolean);
+  const storedFile = (form, name) => {
+    const link = $('p > a', form.elements.namedItem(name).closest('.file-upload'));
+    return link && !form.elements.namedItem(`${name}-clear`)?.checked ? link.textContent : '';
+  };
+
   // Conditions of fields. The server reads the expressions and sends lists: `['==', ['field', 'a'], ['value', 1]]`
-  const valueOf = (field) => {
+  const valueOf = (form, name) => {
+    const field = form.elements.namedItem(name);
+    if (!field) return partsOf(form, name).map((part) => part.value).filter(Boolean).join(' ');
     if (field instanceof RadioNodeList) {
       const inputs = [...field];
       if (inputs.some((input) => input.type === 'radio')) return field.value;
@@ -539,8 +561,16 @@
         .map((input) => input.value);
     }
     if (field.type === 'checkbox') return field.checked;
-    return field.multiple ? [...field.selectedOptions].map((option) => option.value) : field.value;
+    if (field.type === 'file') return field.value || storedFile(form, name);
+    if (field.multiple) {
+      const isChosen = field.closest('.selector-chosen'); // Everything in this list counts.
+      return [...(isChosen ? field.options : field.selectedOptions)].map((option) => option.value);
+    }
+    // Django's field for yes, no and unknown
+    if (field.options?.[0]?.value === 'unknown') return { true: true, false: false }[field.value] ?? '';
+    return field.value;
   };
+  const isTrue = (value) => (Array.isArray(value) ? value.length > 0 : Boolean(value));
   const areNumbers = (a, b) => [a, b].every((value) => value !== '' && !Number.isNaN(Number(value)));
   const isEqual = (a, b) => {
     if (Array.isArray(a)) return a.includes(String(b));
@@ -560,14 +590,11 @@
   };
   const evaluate = ([kind, ...parts], form) => {
     if (kind === 'value') return parts[0] ?? '';
-    if (kind === 'field') return valueOf(form.elements.namedItem(parts[0]));
-    const isTrue = (part) => {
-      const value = evaluate(part, form);
-      return Array.isArray(value) ? value.length > 0 : Boolean(value);
-    };
-    if (kind === '!') return !isTrue(parts[0]);
-    if (kind === '&&') return isTrue(parts[0]) && isTrue(parts[1]);
-    if (kind === '||') return isTrue(parts[0]) || isTrue(parts[1]);
+    if (kind === 'field') return valueOf(form, parts[0]);
+    const holds = (part) => isTrue(evaluate(part, form));
+    if (kind === '!') return !holds(parts[0]);
+    if (kind === '&&') return holds(parts[0]) && holds(parts[1]);
+    if (kind === '||') return holds(parts[0]) || holds(parts[1]);
     return COMPARISONS[kind](evaluate(parts[0], form), evaluate(parts[1], form));
   };
   const fieldsOf = ([kind, ...parts]) => {
@@ -580,16 +607,19 @@
     if (!conditional) return;
     const rules = Object.entries(JSON.parse(conditional.dataset.conditions)).flatMap(([name, condition]) => {
       // A field that is read-only for this user has no value here. Then nothing is hidden.
-      if (!fieldsOf(condition).every((field) => conditional.elements.namedItem(field))) return [];
+      const isHere = (field) => conditional.elements.namedItem(field) || partsOf(conditional, field).length;
+      if (!fieldsOf(condition).every(isHere)) return [];
       const rows = $$(`.field-${CSS.escape(name)}`, conditional).filter((row) => !row.closest('.inline-group'));
       const boxes = rows.filter((row) => row.matches('.fieldBox'));
       return (boxes.length ? boxes : rows).map((row) => ({ row, condition }));
     });
     const update = () => {
-      for (const { row, condition } of rules) row.hidden = !evaluate(condition, conditional) && !$('.field-errors', row);
+      for (const { row, condition } of rules) row.hidden = !isTrue(evaluate(condition, conditional)) && !$('.field-errors', row);
     };
     update();
     onChange(conditional, update);
+    // The two lists of Django tell nobody when an entry moves.
+    if (rules.length) new MutationObserver(update).observe(conditional, { childList: true, subtree: true });
   };
 
   // Lists of values: there is always one field, which new ones are copied from.
@@ -691,7 +721,11 @@
         if (index && number <= numbers[index - 1]) numbers[index] = numbers[index - 1] + 1;
       });
       if (isDescending) numbers.reverse();
-      inputs.forEach((input, index) => (input.value = numbers[index]));
+      inputs.forEach((input, index) => {
+        if (Number(input.value) === numbers[index] && input.value) return;
+        input.value = numbers[index];
+        input.dispatchEvent(new Event('change', { bubbles: true })); // For the questions about unsaved changes
+      });
     };
 
     // After a mistake the rows come back in their old order, but with the new numbers.

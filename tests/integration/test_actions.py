@@ -4,6 +4,7 @@ import datetime
 import re
 
 import pytest
+from django import VERSION
 from django.contrib import admin as django_admin
 from django.contrib.auth.models import Permission
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -425,3 +426,24 @@ def test_actions_without_permissions_need_access_to_the_object(admin, order, mon
     monkeypatch.setattr(model_admin, "has_view_permission", lambda request, obj=None: obj is None)
     assert admin.get(ORDERS).status_code == 200
     assert admin.get(f"{ORDERS}{order.pk}/receipt/").status_code == 403
+
+
+@pytest.mark.skipif(VERSION < (6, 1), reason="Actions above forms are new in Django 6.1")
+@pytest.mark.parametrize("chosen", ["", "print_label"])
+def test_buttons_next_to_save_do_not_run_the_action_above_the_form(admin, order, monkeypatch, chosen):
+    from django.contrib.admin import ActionLocation
+
+    @django_admin.action(description="Print a label", location=ActionLocation.CHANGE_FORM)
+    def print_label(modeladmin, request, queryset):
+        modeladmin.message_user(request, "Printed")
+
+    monkeypatch.setattr(django_admin.site._registry[Order], "actions", [print_label])
+    above = {"CHANGE_FORM-action": chosen, "_selected_action": order.pk}
+    data = form_data(order, note="Gift", **above)
+    page = text(
+        admin.post(f"{ORDERS}{order.pk}/change/", data | {"shop_order_save_and_pay": "1"}, follow=True)
+    )
+    order.refresh_from_db()
+    assert (order.note, order.status) == ("Gift", "paid")
+    assert "2026-1 is saved and paid." in page
+    assert "Printed" not in page

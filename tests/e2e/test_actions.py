@@ -63,6 +63,39 @@ def test_dialog_can_be_closed(row, order):
     assert status(order) == "new"
 
 
+def test_a_dialog_closed_during_the_check_does_nothing(row, order):
+    page, held = row.page, []
+    page.route(
+        "**/cancel/",
+        lambda route: (
+            held.append(route)
+            if route.request.headers.get("x-mui-dialog") == "validate"
+            else route.continue_()
+        ),
+    )
+    row.get_by_role("button", name="Actions").click()
+    row.get_by_role("menuitem", name="Cancel").click()
+    dialog = page.get_by_role("dialog", name="Cancel the order?")
+    dialog.locator("form button[type=submit], footer button[type=submit]").last.click()
+    expect(page.locator("#action-dialog")).to_have_attribute("aria-busy", "true")
+    page.keyboard.press("Escape")
+    expect(page.locator("dialog[open]")).to_have_count(0)
+    with page.expect_response("**/cancel/"):
+        held[0].continue_()
+    page.wait_for_timeout(300)
+    assert status(order) == "new"
+
+
+def test_the_menu_closes_when_the_focus_leaves_it(row):
+    button = row.get_by_role("button", name="Actions")
+    button.click()
+    expect(row.get_by_role("menuitem").first).to_be_focused()
+    row.page.keyboard.press("End")
+    row.page.keyboard.press("Tab")
+    expect(button).to_have_attribute("aria-expanded", "false")
+    expect(row.get_by_role("menu")).to_be_hidden()
+
+
 def test_only_a_click_beside_the_dialog_closes_it(row, order):
     page = row.page
     row.get_by_role("button", name="Actions").click()

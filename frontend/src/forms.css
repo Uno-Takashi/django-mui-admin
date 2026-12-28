@@ -173,7 +173,7 @@ fieldset.module {
     > .control > .related-widget-wrapper > select
   )
   > label:not(.checkbox-label),
-.datetime > div > label {
+.datetime > span > label {
   position: absolute;
   inset-block-start: -0.5rem;
   inset-inline-start: 0.5625rem;
@@ -450,6 +450,15 @@ form[data-compressed] {
     .control {
       min-inline-size: 8rem;
 
+      /* The table scrolls sideways instead of squeezing the two lists. */
+      &:has(.selector) {
+        min-inline-size: 15rem;
+      }
+      &:has(.selector:not(.stacked)) {
+        @media (width > 768px) {
+          min-inline-size: 36rem;
+        }
+      }
       &:has(> [type="checkbox"]) {
         min-inline-size: 0;
         padding-block-start: 0.625rem;

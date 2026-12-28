@@ -7,7 +7,7 @@ from django import template
 from django.conf import settings
 from django.contrib.admin.templatetags.admin_modify import submit_row
 from django.contrib.admin.views.main import PAGE_VAR
-from django.forms import BoundField, CheckboxInput, Media
+from django.forms import BoundField, CheckboxInput, FileInput, Media
 from django.template.loader import select_template
 from django.utils.html import conditional_escape, format_html_join
 from django.utils.module_loading import import_string
@@ -287,6 +287,8 @@ def default_submit_name(context: template.Context) -> str:
 def styled(field: BoundField) -> BoundField:
     """The field with its widget prepared for the page."""
     style_widget(field.field.widget)
+    if isinstance(field.field.widget, FileInput) and field.use_fieldset:
+        name_widget(field.field.widget, capfirst(field.label))  # A legend names the group, not the field.
     if bind := getattr(field.field.widget, "bind", None):
         bind(field)
     if field.errors:

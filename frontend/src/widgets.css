@@ -188,12 +188,12 @@ input[type="file"] {
 
 /* Date and time: the scripts add links after the field. */
 .datetime {
-  margin-block-start: var(--space-4);
+  margin-block: var(--space-4) 0;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4);
 
-  > div {
+  > span {
     position: relative;
   }
 }
@@ -202,7 +202,7 @@ input[type="file"] {
   flex-direction: column;
 }
 .control:has(> .vDateField, > .vTimeField),
-.datetime > div,
+.datetime > span,
 :is(.date, .time) {
   display: flex;
   flex-wrap: wrap;
