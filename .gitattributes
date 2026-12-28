@@ -1,0 +1,12 @@
+* text=auto eol=lf
+
+# Built by frontend/build.mjs.
+src/mui_admin/static/mui_admin/css/*.css linguist-generated
+src/mui_admin/static/mui_admin/js/*.min.js linguist-generated -diff
+src/mui_admin/static/mui_admin/fonts/*.woff2 binary
+src/mui_admin/data/icons.json linguist-generated -diff
+frontend/src/generated/*.css linguist-generated
+tests/e2e/looks/*.html linguist-generated -diff
+src/mui_admin/domain/_palettes.py linguist-generated
+frontend/package-lock.json linguist-generated
+uv.lock linguist-generated
