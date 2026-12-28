@@ -206,8 +206,8 @@ def test_warning_before_changes_are_lost(form):
     form.go_back()
     form.get_by_role("tab", name="Notes").click()
     form.locator("#id_note").fill("Gift")
-    form.get_by_role("link", name="Customers").first.click()
-    form.wait_for_timeout(200)
+    with form.expect_event("dialog"):
+        form.get_by_role("link", name="Customers").first.click(no_wait_after=True)
     assert asked == ["beforeunload"]
     assert "/order/" in form.url
     form.get_by_role("button", name="Save and continue editing").click()
@@ -230,8 +230,8 @@ def test_the_warning_while_the_page_loads(form, order):
     form.wait_for_timeout(100)
     held[-1].continue_()
     form.wait_for_load_state("load")
-    form.get_by_role("link", name="Customers").first.click(no_wait_after=True)
-    form.wait_for_timeout(200)
+    with form.expect_event("dialog"):
+        form.get_by_role("link", name="Customers").first.click(no_wait_after=True)
     assert asked == ["beforeunload"]
 
 
@@ -250,11 +250,12 @@ def test_warning_before_an_action_loses_changes(goto, order, monkeypatch):
     page.locator(".actions select").select_option("print_label")
     page.get_by_role("button", name="Run").click()
     expect(page.get_by_text("Printed")).to_be_visible()
+    page.wait_for_load_state()
     assert not asked
     page.get_by_label("Number").fill("2026-9")
     page.locator(".actions select").select_option("print_label")
-    page.get_by_role("button", name="Run").click(no_wait_after=True)
-    page.wait_for_timeout(200)
+    with page.expect_event("dialog"):
+        page.get_by_role("button", name="Run").click(no_wait_after=True)
     assert asked == ["beforeunload"]
     expect(page.get_by_label("Number")).to_have_value("2026-9")
 
