@@ -182,7 +182,8 @@
     box-sizing: content-box;
   }
   > strong {
-    flex: 1 1 1px; /* With 0 it would share its line with the section. */
+    flex: 1;
+    min-inline-size: 1px; /* With 0 it would share its line with the section. */
     font-weight: inherit;
     overflow-wrap: anywhere;
   }

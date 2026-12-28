@@ -42,8 +42,8 @@ def pictures(browser, name, mode, css=""):
     page = browser.new_page(viewport={"width": 900, "height": 900}, reduced_motion="reduce")
     page.route(f"{ADDRESS}/**", answer)
     page.goto(f"{ADDRESS}/{name}.html")
-    if css:
-        page.add_style_tag(content=css)
+    # Both pages scroll a part to the same place. In Firefox the edges of letters depend on it.
+    page.add_style_tag(content="html { scroll-padding: 0 !important; }" + css)
     if mode == "dark":
         page.evaluate("document.documentElement.classList.add('dark')")
     page.evaluate("document.fonts.ready.then(() => true)")
