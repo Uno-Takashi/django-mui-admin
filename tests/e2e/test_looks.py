@@ -46,7 +46,8 @@ def pictures(browser, name, mode):
 def difference(first, second):
     """The share of the pixels that look different."""
     assert first.size == second.size
-    pixels = ImageChops.difference(first, second).convert("L").histogram()
+    red, green, blue = ImageChops.difference(first, second).split()
+    pixels = ImageChops.lighter(ImageChops.lighter(red, green), blue).histogram()
     return sum(pixels[VISIBLE:]) / sum(pixels)
 
 

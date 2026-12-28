@@ -82,6 +82,14 @@ def test_filled_parts_are_on_paper(goto):
         expect(part).to_have_css("print-color-adjust", "exact")
 
 
+def test_the_colours_of_a_legend_are_on_paper(goto, configure):
+    configure(DASHBOARD_CALLBACK="example.dashboard.dashboard")
+    data.fill()
+    page = goto()
+    page.emulate_media(media="print")
+    expect(page.locator(".chart-legend-indicator").first).to_have_css("print-color-adjust", "exact")
+
+
 def test_a_chart_has_its_light_colours_on_paper(goto, configure):
     configure(DASHBOARD_CALLBACK="example.dashboard.dashboard")
     data.fill()

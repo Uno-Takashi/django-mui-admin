@@ -18,8 +18,11 @@ body {
   margin: 0;
 }
 :where(img, svg, canvas, video) {
-  max-inline-size: 100%;
   vertical-align: middle;
+}
+/* Not for icons: a column of the table would leave them no room in Firefox and Safari. */
+:where(img, svg:not(.icon), canvas, video) {
+  max-inline-size: 100%;
 }
 table {
   inline-size: 100%;

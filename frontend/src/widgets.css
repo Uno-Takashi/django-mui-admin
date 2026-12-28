@@ -194,7 +194,7 @@ input[type="file"] {
   margin-block-start: var(--space-4);
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--space-4);
+  gap: var(--space-4);
 
   > div {
     position: relative;

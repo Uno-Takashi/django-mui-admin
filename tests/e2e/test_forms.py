@@ -121,3 +121,12 @@ def test_users_without_a_password(goto):
     expect(password).to_be_visible()
     page.get_by_label("Disabled").check()
     expect(password).to_be_hidden()
+
+
+def test_date_and_time_are_apart_on_phones(goto):
+    page = goto()
+    page.set_viewport_size({"width": 390, "height": 800})
+    goto("shop/order/add/")
+    date, time = (page.locator(f"#id_placed_{index}").bounding_box() for index in (0, 1))
+    # The label of the time stands on the frame of its field.
+    assert time["y"] - (date["y"] + date["height"]) >= 12
