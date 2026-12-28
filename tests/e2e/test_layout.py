@@ -390,6 +390,16 @@ def test_a_long_button_of_a_dialog_on_a_phone(goto, library, name):
     assert max(box["x"] + box["width"] for box in (cancel, send)) < inside["x"] + inside["width"]
 
 
+def test_links_as_buttons_have_one_height(goto, library):
+    page = goto(f"library/book/{library.pk}/change/")
+    row = page.locator(".submit-row").last
+    row.evaluate("""row => row.insertAdjacentHTML(
+        'beforeend', '<a href="#x" class="button outlined closelink">Close</a>'
+    )""")
+    heights = [row.locator(link).bounding_box()["height"] for link in (".closelink", ".deletelink")]
+    assert heights[0] == heights[1]
+
+
 @pytest.mark.parametrize("name", ["Benachrichtigung senden", "Enregistrer les modifications"])
 def test_words_in_a_button_of_a_dialog_stay_whole(goto, library, name):
     page = goto()

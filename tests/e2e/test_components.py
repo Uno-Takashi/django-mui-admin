@@ -277,7 +277,12 @@ def test_only_the_axes_of_the_series(page, configure, goto):
     configure(DASHBOARD_CALLBACK=lambda *args: {**dashboard(*args), "orders": data, "from_zero": options})
     line = goto().get_by_role("img", name="Orders by week")
     expect(line).to_have_attribute("data-drawn", "true")
-    assert set(line.evaluate("canvas => Object.keys(canvas.chart.scales)")) == {"x", "left", "right"}
+    scales = "canvas => Object.keys(canvas.chart.scales)"
+    assert set(line.evaluate(scales)) == {"x", "left", "right"}
+    data["datasets"] = []
+    page.reload()
+    expect(line).to_have_attribute("data-drawn", "true")
+    assert set(line.evaluate(scales)) == {"x", "y", "left", "right"}
 
 
 def test_an_axis_of_names(page, configure, goto):

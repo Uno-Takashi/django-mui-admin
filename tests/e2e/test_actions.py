@@ -166,3 +166,21 @@ def test_slider_in_a_dialog(row, monkeypatch):
     row.get_by_role("menuitem", name="Send").click()
     part = "(input) => input.style.getPropertyValue('--part')"
     assert row.page.locator("dialog[open] input[type=range]").evaluate(part) == "0.8"
+
+
+def test_a_menu_where_a_press_does_not_focus_buttons(goto, order):
+    """In Safari a press on a link or a button gives the focus to an element around it."""
+    page = goto("shop/order/")
+    page.evaluate("""() => addEventListener('mousedown', (event) => {
+        event.preventDefault();
+        event.target.closest('[tabindex]')?.focus();
+    })""")
+    menu, trigger = page.locator("#row-0-menu"), page.locator("[popovertarget='row-0-menu']")
+    trigger.click()
+    expect(menu).to_have_css("opacity", "1")
+    trigger.click()
+    expect(menu).to_be_hidden()
+    trigger.click()
+    expect(menu).to_have_css("opacity", "1")
+    menu.get_by_role("menuitem").last.click()
+    expect(page.get_by_role("dialog")).to_be_visible()

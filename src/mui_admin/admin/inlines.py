@@ -11,7 +11,7 @@ from django.core import checks
 from django.core.exceptions import FieldDoesNotExist, ValidationError
 from django.core.paginator import Page, Paginator
 from django.core.validators import MinValueValidator
-from django.db.models import Max, Model, QuerySet
+from django.db.models import Model, QuerySet
 from django.forms.formsets import DEFAULT_MAX_NUM
 from django.http import HttpRequest
 
@@ -60,10 +60,12 @@ class PaginatedFormSetMixin:
     def get_queryset(self) -> QuerySet:
         if not hasattr(self, "_page_queryset"):
             queryset = self._ordered_queryset()
-            if self.is_bound and queryset.query.is_sliced:
+            if self.is_bound and queryset.query.combinator:  # Django cannot filter it.
                 self._page_queryset = queryset
             elif self.is_bound:
                 # Exactly the rows of the submitted page, even if others came or went since.
+                queryset = queryset.all()
+                queryset.query.clear_limits()
                 self._page_queryset = queryset.filter(pk__in=self._posted_keys())
             else:
                 start = (self.page.number - 1) * self.per_page
@@ -105,13 +107,14 @@ class OrderedFormSetMixin:
         name = self.ordering_field
         positions = [getattr(form.instance, name) for form in self.initial_forms]
         # The objects on other pages too
-        positions.append(self._siblings().aggregate(last=Max(name))["last"])
+        positions += self._siblings().values_list(name, flat=True)
         known = [position for position in positions if position is not None]
         return self._after(max(known)) if known else self._first(obj)
 
     def _first(self, obj: Model) -> Any:
         """The default of the field, or the smallest number from 0 that it takes."""
         value = getattr(obj, self.ordering_field)
+        value = getattr(getattr(value, "expression", value), "value", value)  # Of `db_default`
         if value is not None and not hasattr(value, "resolve_expression"):
             return value
         field = self.model._meta.get_field(self.ordering_field)

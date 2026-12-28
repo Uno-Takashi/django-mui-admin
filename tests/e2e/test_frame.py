@@ -184,5 +184,9 @@ def test_an_open_menu_follows_its_button(goto):
         }""",
         arg=distance,
     )
+    # What Safari does when an item is pressed
+    page.locator("main").focus()
+    menu.get_by_role("menu").click(position={"x": 2, "y": 2})
+    expect(menu).to_be_visible()
     page.locator("#nav-sidebar a").first.focus()
     expect(menu).to_be_hidden()

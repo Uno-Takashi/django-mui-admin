@@ -27,6 +27,7 @@ from example.shop.models import (
 )
 
 from mui_admin.admin import GenericTabularInline, TabularInline
+from mui_admin.admin.inlines import OrderedFormSetMixin
 from mui_admin.contrib.inlines.admin import NonrelatedTabularInline
 
 PLACED = make_aware(datetime.datetime(2026, 3, 1))
@@ -244,8 +245,11 @@ def test_the_first_rows_of_an_object(admin, order, order_url, option, field, nam
 
 
 @pytest.mark.skipif(VERSION < (6, 1), reason="Django cannot show such a field")
-def test_the_first_rows_with_a_default_of_the_database(admin, order, order_url, option, field):
-    field(OrderLine, "position", default=DatabaseDefault(Value(0)))
+@pytest.mark.parametrize(("default", "expected"), [(Value(5), [5, 6]), (Value(2) + Value(3), [0, 1])])
+def test_the_first_rows_with_a_default_of_the_database(
+    admin, order, order_url, option, field, default, expected
+):
+    field(OrderLine, "position", default=DatabaseDefault(default))
     fields = ["product", "quantity", "price", "position"]
     option(shop.OrderLineInline, ordering_field="position", fields=fields, readonly_fields=["position"])
     order.lines.all().delete()
@@ -253,7 +257,7 @@ def test_the_first_rows_with_a_default_of_the_database(admin, order, order_url, 
     for row in ("lines-0", "lines-1"):
         data |= {f"{row}-product": Product.objects.first().pk, f"{row}-quantity": "1", f"{row}-price": "0"}
     assert admin.post(order_url, data).status_code == 302
-    assert list(order.lines.order_by("pk").values_list("position", flat=True)) == [0, 1]
+    assert list(order.lines.order_by("pk").values_list("position", flat=True)) == expected
 
 
 def test_a_new_row_keeps_the_position_that_it_was_given(admin, order, order_url):
@@ -474,18 +478,53 @@ def test_pages_of_a_queryset_that_cannot_be_ordered(
         assert page.index("Offers") < page.index("Events")
 
 
-@pytest.mark.parametrize("ordering_field", [None, "since"])
-def test_saving_a_part_of_a_queryset(admin, subscriptions, customer_url, option, ordering_field):
-    def queryset(self, customer):
-        return Subscription.objects.filter(email=customer.email).order_by("pk")[:1]
+def first_of(customer):
+    return Subscription.objects.filter(email=customer.email).order_by("pk")[:1]
 
-    option(shop.SubscriptionInline, get_form_queryset=queryset, ordering_field=ordering_field)
+
+def last_of(customer):
+    return Subscription.objects.filter(email=customer.email).order_by("-pk")[:1]
+
+
+def both_of(customer):
+    subscriptions = Subscription.objects.filter(email=customer.email).order_by()
+    news = subscriptions.filter(newsletter="News")
+    return news.union(subscriptions.exclude(newsletter="News")).order_by("pk")
+
+
+@pytest.mark.parametrize("part", [first_of, both_of])
+@pytest.mark.parametrize("ordering_field", [None, "since"])
+def test_saving_a_part_of_a_queryset(admin, subscriptions, customer_url, option, ordering_field, part):
+    option(shop.SubscriptionInline, get_form_queryset=lambda self, customer: part(customer))
+    option(shop.SubscriptionInline, ordering_field=ordering_field)
     option(shop.SubscriptionInline, per_page=5)
     response = admin.post(
         customer_url, form_data(admin.get(customer_url), **{"shop-subscription-0-newsletter": "Books"})
     )
     assert response.status_code == 302
     assert names(subscriptions) == ["Books", "Events"]
+
+
+def test_a_row_that_has_left_the_part_since(admin, customer, subscriptions, customer_url, option):
+    option(shop.SubscriptionInline, get_form_queryset=lambda self, customer: last_of(customer), per_page=5)
+    data = form_data(admin.get(customer_url), **{"shop-subscription-0-newsletter": "Books"})
+    Subscription.objects.create(email=customer.email, newsletter="Later", since="2026-02-01")
+    assert admin.post(customer_url, data).status_code == 302
+    assert "Books" in Subscription.objects.filter(email=customer.email).values_list("newsletter", flat=True)
+
+
+def test_a_new_row_beside_combined_querysets(admin, order, order_url, option):
+    order.lines.update(position=7)
+    lines = order.lines.order_by()
+    both = lines.filter(quantity=1).union(lines.exclude(quantity=1))
+    option(shop.OrderLineInline, ordering_field="position")
+    option(OrderedFormSetMixin, _siblings=lambda self: both)
+    data = form_data(admin.get(order_url)) | {"lines-TOTAL_FORMS": "4"}
+    pen = Product.objects.create(name="Pen", sku="pen", price=1)
+    new = {"product": pen.pk, "quantity": "1", "price": "1", "position": "0"}
+    data |= {f"lines-3-{name}": value for name, value in new.items()}
+    assert admin.post(order_url, data).status_code == 302
+    assert order.lines.get(product=pen).position == 8
 
 
 def test_equal_rows_have_a_fixed_place(admin, orders, customer, customer_url, option):
