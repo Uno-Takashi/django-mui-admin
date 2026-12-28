@@ -965,6 +965,14 @@
     });
   };
 
+  // Safari leaves a field below the buttons of the form if it is in the window at all.
+  const keepFocusInSight = () => {
+    document.addEventListener('keyup', ({ key }) => {
+      const active = document.activeElement;
+      if (key === 'Tab' && active.closest('#content form')) active.scrollIntoView({ block: 'nearest' });
+    });
+  };
+
   // Sizes from Python. A `style` attribute would need a weaker policy.
   const setSizes = () => {
     for (const element of $$('[data-max-height]')) element.style.maxHeight = `${Number(element.dataset.maxHeight)}px`;
@@ -992,6 +1000,7 @@
   setUpStackedInlines();
   $$('[data-ordering-field]').forEach(setUpRowOrder);
   keepAccessible();
+  keepFocusInSight();
   document.addEventListener('DOMContentLoaded', () => {
     setSizes();
     drawCharts();
