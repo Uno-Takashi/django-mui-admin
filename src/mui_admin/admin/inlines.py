@@ -33,8 +33,12 @@ class PaginatedFormSetMixin:
         """The rows on the other pages. They count for `min_num` and `max_num`, but not for a copy."""
         if self.save_as_new:
             return 0
-        here = self.initial_form_count() if self.is_bound else len(self.page)
+        here = self._count_posted() if self.is_bound else len(self.page)
         return max(self.page.paginator.count - here, 0)
+
+    def _count_posted(self) -> int:
+        """Django limits only the total. A larger number of saved rows is not from our form."""
+        return min(self.initial_form_count(), self.total_form_count())
 
     @property
     def page_parameter(self) -> str:
@@ -43,11 +47,16 @@ class PaginatedFormSetMixin:
     @cached_property
     def page(self) -> Page:
         number = self.request.GET.get(self.page_parameter)
-        return Paginator(super().get_queryset(), self.per_page).get_page(number)
+        return Paginator(self._ordered_queryset(), self.per_page).get_page(number)
+
+    def _ordered_queryset(self) -> QuerySet:
+        """With the key at last, so that equal rows do not change between the pages."""
+        queryset = super().get_queryset()
+        return queryset.order_by(*(queryset.query.order_by or queryset.model._meta.ordering), "pk")
 
     def get_queryset(self) -> QuerySet:
         if not hasattr(self, "_page_queryset"):
-            queryset = super().get_queryset()
+            queryset = self._ordered_queryset()
             if self.is_bound:
                 # Exactly the rows of the submitted page, even if others came or went since.
                 self._page_queryset = queryset.filter(pk__in=self._posted_keys())
@@ -57,14 +66,18 @@ class PaginatedFormSetMixin:
         return self._page_queryset
 
     def _posted_keys(self) -> list[Any]:
-        key = self.model._meta.pk
-        to_python = self._get_to_python(key)
+        name = self.model._meta.pk.name
+        field = self.model._meta.pk
+        while field.remote_field:  # The key of a parent model
+            field = field.remote_field.get_related_field()
         keys = []
-        for number in range(self.initial_form_count()):
+        for number in range(self._count_posted()):
             try:
-                keys.append(to_python(self.data.get(f"{self.add_prefix(number)}-{key.name}")))
+                key = field.to_python(self.data.get(f"{self.add_prefix(number)}-{name}"))
+                field.run_validators(key)
             except ValidationError:  # Not from our form. Django reports it.
                 continue
+            keys.append(key)
         return [key for key in keys if key is not None]
 
 
@@ -82,12 +95,19 @@ class OrderedFormSetMixin:
 
     def _next_position(self) -> Any:
         if self._last_position is not None:
-            return self._last_position + 1
+            return self._after(self._last_position)
         name = self.ordering_field
         positions = [getattr(form.instance, name) for form in self.initial_forms]
         # The objects on other pages too
         positions.append(self._siblings().order_by().aggregate(last=Max(name))["last"])
-        return max((position for position in positions if position is not None), default=-1) + 1
+        return self._after(max((position for position in positions if position is not None), default=-1))
+
+    def _after(self, position: Any) -> Any:
+        try:
+            self.model._meta.get_field(self.ordering_field).run_validators(position + 1)
+        except ValidationError:  # The field has no larger number.
+            return position
+        return position + 1
 
     def _siblings(self) -> QuerySet:
         """All objects of the parent. The formset's own queryset is empty for users who may only add."""

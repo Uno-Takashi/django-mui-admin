@@ -57,7 +57,8 @@ Use one of them at a time. `wrapper_class` puts a class around any of them. An e
 | `custom_urls` | `()` | Own pages, see [Components](components.md#own-pages) |
 
 For `ordering_field`, add the field to `ordering` in the model or in the admin class. The new order is saved with the
-button "Save", as with `list_editable`.
+button "Save", as with `list_editable`. Rows exchange their numbers, so each needs one of its own: number the rows of an
+existing table in a migration. The field must not be `unique`, because the rows are saved one after the other.
 
 ### Content below a row
 

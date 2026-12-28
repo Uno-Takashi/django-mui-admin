@@ -72,7 +72,8 @@ may change the object.
 For Django's own `actions`, where the decorator works too, Django checks them: only names of methods, of which one has to hold.
 
 Permissions are checked when the button is shown and again when the action runs. For the buttons on rows they are checked without
-an object, so that a list costs no query per row; when the action runs, `obj` is there.
+an object, so that a list costs no query per row; when the action runs, `obj` is there. The buttons on rows are named after
+the object: if its `__str__` uses a relation, add this to `list_select_related`.
 
 ## Dialogs
 

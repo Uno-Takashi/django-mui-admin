@@ -2,6 +2,7 @@
 
 import datetime
 import re
+import time
 
 import pytest
 from django.contrib import admin as django_admin
@@ -185,6 +186,17 @@ def test_the_position_of_a_new_row_comes_from_the_database_of_the_inline(rf, sup
     assert formset(instance=order, queryset=OrderLine.objects.using("other"))._siblings().db == "other"
 
 
+def test_a_new_row_after_the_largest_number(admin, order, order_url):
+    largest = OrderLine._meta.get_field("position").validators[-1].limit_value
+    OrderLine.objects.filter(order=order).update(position=largest)
+    data = form_data(admin.get(order_url)) | {"lines-TOTAL_FORMS": "4"}
+    data |= {"lines-3-product": Product.objects.first().pk, "lines-3-quantity": "1", "lines-3-price": "1"}
+    data["lines-3-position"] = "0"
+    response = admin.post(order_url, data)
+    assert response.status_code == 302, [f.formset.errors for f in response.context["inline_admin_formsets"]]
+    assert set(OrderLine.objects.filter(order=order).values_list("position", flat=True)) == {largest}
+
+
 def test_a_new_row_keeps_the_position_that_it_was_given(admin, order, order_url):
     pen = Product.objects.create(name="Pen", sku="pen", price=1)
     new = {"product": pen.pk, "quantity": 1, "price": 1, "position": 7, "order": order.pk}
@@ -354,7 +366,7 @@ def test_an_error_on_a_page(admin, orders, customer_url):
     assert 'aria-current="page">2</a>' in group(response, "orders")
 
 
-@pytest.mark.parametrize("key", ["x", "", "999999"])
+@pytest.mark.parametrize("key", ["x", "", "999999", "9" * 30])
 def test_forged_keys(admin, orders, customer, customer_url, key):
     stranger = Customer.objects.create(name="B", email="b@example.com", joined="2026-01-01")
     foreign = Order.objects.create(number="foreign", customer=stranger, placed=PLACED)
@@ -363,6 +375,21 @@ def test_forged_keys(admin, orders, customer, customer_url, key):
     assert response.status_code == 200
     foreign.refresh_from_db()
     assert foreign.total == 0
+
+
+def test_a_forged_number_of_rows(admin, orders, customer_url):
+    data = form_data(admin.get(customer_url)) | {"orders-INITIAL_FORMS": "3000000"}
+    started = time.monotonic()
+    assert admin.post(customer_url, data).status_code in (200, 302)
+    assert time.monotonic() - started < 1
+    assert Order.objects.count() == len(orders)
+
+
+def test_equal_rows_have_a_fixed_place(admin, orders, customer, customer_url, option):
+    option(shop.OrderInline, ordering=["status"])
+    formset = admin.get(customer_url).context["inline_admin_formsets"][-1].formset
+    for ordered in (formset.page.object_list, formset.get_queryset()):
+        assert ordered.query.order_by[:2] == ("status", "pk")
 
 
 def test_the_largest_number_of_rows_counts_all_pages(admin, orders, customer_url, option):

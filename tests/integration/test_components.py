@@ -221,6 +221,11 @@ def test_chart_with_points_in_other_forms():
     assert rows({"datasets": [{"data": parts}]}, {"parsing": keys}) == expected
     points = [{"y": "May", "x": 3}, {"y": "June", "x": 4}]
     assert rows({"datasets": [{"data": points}]}, {"indexAxis": "y"}) == expected
+    # A new place gets a label. A number that is no label is not a place.
+    points = [{"x": "May", "y": 3}, {"x": "June", "y": 4}]
+    assert rows({"labels": ["May"], "datasets": [{"data": points}]}) == expected
+    points = [{"x": 0, "y": 3}, {"x": 7, "y": 4}]
+    assert rows({"labels": ["May", "June"], "datasets": [{"data": points}]}) == expected
     # The label decides, not the order. A label may have several lines.
     points = [{"x": "June", "y": 4}, {"x": "May", "y": 3}]
     assert rows({"labels": ["May", "June"], "datasets": [{"data": points}]}) == expected

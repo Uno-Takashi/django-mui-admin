@@ -4,6 +4,7 @@ import json
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass
+from numbers import Number
 from typing import Any
 
 from django.core.serializers.json import DjangoJSONEncoder
@@ -68,12 +69,16 @@ def _rows(
 ) -> list[list[Any]]:
     """A row for every label. Without labels the points name their own place."""
     lines = [_points(dataset, options) for dataset in datasets]
-    if not labels:
-        labels = list(dict.fromkeys(place for line in lines for place, _ in line if place is not None))
+    places = list(dict.fromkeys(place for line in lines for place, _ in line if place is not None))
+    labels = list(labels) or places
     rows = {str(label): index for index, label in reversed(list(enumerate(labels)))}
+    for place in places:
+        # Chart.js adds a label for a new place. A number that is no label counts as none.
+        if str(place) not in rows and not isinstance(place, Number):
+            rows[str(place)] = len(labels)
+            labels.append(place)
     columns = [
-        {index if place is None else rows.get(str(place)): value for index, (place, value) in enumerate(line)}
-        for line in lines
+        {rows.get(str(place), index): value for index, (place, value) in enumerate(line)} for line in lines
     ]
     return [
         [label, *(_text(column.get(index), suffix) for column in columns)]

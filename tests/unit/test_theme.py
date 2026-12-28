@@ -1,5 +1,6 @@
 import hashlib
 import re
+import time
 
 import pytest
 
@@ -45,6 +46,23 @@ def test_colours_are_accepted(value, expected):
 def test_anything_else_is_refused(value):
     with pytest.raises(ThemeError):
         css_color(value)
+
+
+@pytest.mark.parametrize("start", ["hsl(", "oklch(", ""])
+def test_a_long_text_is_refused_at_once(start):
+    started = time.perf_counter()
+    with pytest.raises(ThemeError):
+        build_theme(**({"accent": start + "1" * 20_000} if start else {"radius": "1" * 20_000}))
+    assert time.perf_counter() - started < 0.3
+
+
+@pytest.mark.parametrize("value", ["hsl(.5 100% 50.5%)", "oklch(.6 0.2 29.)", "oklch(1.2.3 0 0)"])
+def test_numbers_in_colours(value):
+    if value.startswith("hsl"):
+        assert build_theme(accent=value)
+    else:
+        with pytest.raises(ThemeError):
+            build_theme(accent=value)
 
 
 def test_no_settings_give_no_stylesheet():
