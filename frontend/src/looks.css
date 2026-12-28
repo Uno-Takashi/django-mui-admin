@@ -42,15 +42,15 @@
 }
 
 /* Icons */
-.icon:is(.tiny, .small) {
+.icon.small {
   font-size: 1.25rem;
 }
-.icon:is(.large) {
+.icon.large {
   font-size: 2.1875rem;
 }
 
 /* Buttons */
-:is(button, .button):not(.icon-button, .plain, [role]) {
+:is(button, .button):not(.icon-button, .plain, [role="menuitem"], [role="option"], [role="tab"]) {
   gap: var(--space-2);
   white-space: nowrap;
 
@@ -79,7 +79,20 @@
     --tone: var(--info);
   }
 }
+/* In dark mode the red is too dark for text on a raised paper, and everywhere under the pointer. */
+.dark :is(dialog, [popover], .sheet) {
+  --danger: var(--mui-palette-Alert-errorColor);
+
+  :is(button, .button)[data-variant="danger"] {
+    --variant-textColor: var(--danger);
+    --variant-outlinedColor: var(--danger);
+  }
+}
 @media (hover: hover) {
+  .dark :is(button, .button)[data-variant="danger"]:hover {
+    --variant-textColor: var(--mui-palette-Alert-errorColor);
+    --variant-outlinedColor: var(--mui-palette-Alert-errorColor);
+  }
   :root:not(.dark) :is(button, .button, input):not([data-variant]):hover {
     --variant-textColor: var(--mui-palette-primary-dark);
     --variant-outlinedColor: var(--mui-palette-primary-dark);

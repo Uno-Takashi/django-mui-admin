@@ -56,6 +56,8 @@ def test_no_settings_give_no_stylesheet():
 PALETTE = "--mui-palette-"
 PAPER = {"light": "#ffffff", "dark": "#121212"}
 COLORS = [*sorted(PALETTES), "#ffff00", "#000000", "#ffffff", "#767676", "rgb(255 0 255)", "hsl(60 100% 25%)"]
+# sRGB cannot show these.
+COLORS += ["oklch(50% 0.25 190)", "oklch(53% 0.37 200)"]
 
 
 def on(text, color):
@@ -168,6 +170,7 @@ def test_stylesheet():
     [
         {"accent": "bleu"},
         {"accent": "color(srgb 1 0 0)"},
+        {"accent": "oklch(0.5.1 0.1 20)"},
         {"colors": {"primary": {"50": "#ffffff"}}},
         {"colors": {"tertiary": "#b45309"}},
         {"base": "nope"},
@@ -195,3 +198,11 @@ def test_mistakes_are_reported(settings):
 def test_colours_in_every_notation(same, expected):
     for color in same:
         assert contrast(color, "#ffffff") == pytest.approx(expected, abs=0.02), color
+
+
+def test_shades_are_computed_once():
+    settings = {"base": "#446688", "colors": {"primary": "#0f766e", "secondary": "#b45309"}}
+    first = build_theme(**settings)
+    before = shade.cache_info().misses
+    assert build_theme(**settings) == first
+    assert shade.cache_info().misses == before

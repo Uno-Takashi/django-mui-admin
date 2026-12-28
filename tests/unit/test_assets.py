@@ -8,7 +8,10 @@ from pathlib import Path
 import pytest
 
 from mui_admin.adapters.icons import FALLBACK
+from mui_admin.domain.colors import channels_of
 from mui_admin.domain.icons import icon_key
+from mui_admin.domain.labels import TONES
+from mui_admin.domain.palette import text_on
 
 PACKAGE = files("mui_admin")
 STATIC = PACKAGE / "static/mui_admin"
@@ -70,3 +73,18 @@ def test_the_package_uses_only_icons_that_exist(folder, suffix, pattern):
 
 def test_scripts_do_not_refer_to_a_missing_source_map():
     assert "sourceMappingURL" not in (STATIC / "js/chart.umd.min.js").read_text(encoding="utf-8")
+
+
+def test_filled_parts_are_readable_under_the_pointer():
+    found = re.findall(r"--mui-palette-(\w+)-(main|dark|contrastText):\s*([^;}]+)", stylesheet())
+    assert len(found) == 2 * 6 * 3  # Both modes, six colours
+    for index in range(0, len(found), 3):
+        name = found[index][0]
+        values = {part: value for _, part, value in found[index : index + 3]}
+        main, dark = (channels_of(values[part].replace(",", " ")) for part in ("main", "dark"))
+        assert text_on(main) == text_on(dark), name
+
+
+@pytest.mark.parametrize("tone", sorted({*TONES.values()} - {"default", "outline"}))
+def test_every_colour_of_a_label_has_one_for_progress_bars(tone):
+    assert re.search(rf"\[data-tone=\"?{tone}\"?\]", stylesheet())

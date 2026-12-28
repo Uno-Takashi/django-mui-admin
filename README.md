@@ -13,8 +13,9 @@ With options for lists, filters, forms, actions and dashboards.
 
 - **Nothing to rewrite.** Plain `admin.ModelAdmin` classes are themed as they are.
 - **Django only.** No other Python dependency, and no Node.js in your project: the stylesheet is in the package.
-- **The real look.** The rules come from Material UI's own components, and a test compares both picture by picture, in light
-  and in dark.
+- **The look of Material UI, without React.** The rules for buttons, tabs, tables, menus and more are taken from Material UI's
+  own components. The fields of a form are those of the browser, styled to match. A test compares 31 parts with the real
+  ones, picture by picture, in light and in dark.
 - **One accent colour.** Give one of Material UI's colours or your own, and text on it and in it stays readable in both schemes.
 - **Nothing from other servers.** One stylesheet, two scripts and the font Roboto, about 75 kB compressed, and more than
   4,000 icons, of which a page carries only its own.

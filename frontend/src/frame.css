@@ -727,12 +727,9 @@ body.outside {
 
     > .header-tools {
       position: absolute;
-      inset: var(--space-3) var(--space-3) auto auto;
+      inset-block-start: var(--space-3);
+      inset-inline: auto var(--space-3);
       margin: 0;
-
-      &:dir(rtl) {
-        inset: var(--space-3) auto auto var(--space-3);
-      }
     }
   }
   .brand-icon {

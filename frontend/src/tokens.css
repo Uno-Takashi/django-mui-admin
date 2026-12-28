@@ -1,6 +1,8 @@
 /* Short names for Material UI's variables, and what Material UI has no variable for. */
 :root {
   --font-family: Roboto, Helvetica, Arial, sans-serif;
+  /* How buttons and tabs are written */
+  --capitals: uppercase;
 
   --background: var(--mui-palette-background-default);
   --foreground: var(--mui-palette-text-primary);

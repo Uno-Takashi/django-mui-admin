@@ -61,12 +61,12 @@ Links (`SITE_DROPDOWN`, `ACCOUNT`) have `title`, `link`, `icon`, `permission` an
 | `THEME_ACCENT` | `None` | The first colour: `"#0f766e"`, or the name of one of [Material UI's colours](https://mui.com/material-ui/customization/color/), such as `"indigo"` or `"deepPurple"` |
 | `THEME_BASE` | `None` | A colour that tints pages and cards slightly, such as `"blueGrey"` |
 | `COLORS` | `{}` | The same for each part: `primary`, `secondary`, `error`, `warning`, `info`, `success` and `base` |
-| `TOKENS` | `{}` | Single values of Material UI's palette for each mode, by their name there: `primary.main`, `background.default`, `text.secondary` and so on |
+| `TOKENS` | `{}` | Single colours of Material UI's palette for each mode, by their name there: `primary.main`, `background.default`, `text.secondary` and so on |
 | `BORDER_RADIUS` | `"4px"` | A length for the corners of buttons, fields, cards, menus and dialogs |
 | `STYLES`, `SCRIPTS` | `[]` | Addresses of own stylesheets and scripts for every page |
 
 Without `THEME_ACCENT`, `THEME_BASE` and `COLORS` the page has Material UI's own colours. From a named colour the theme takes
-the steps that Material UI's default theme takes, or a darker one where text would not be readable (at least 4.5:1). Your own
+the steps that Material UI takes for `primary`, or a darker one where text would not be readable (at least 4.5:1). Your own
 colour is used as it is in light mode if it is dark enough for that, and otherwise in a darker tone; the dark mode gets a lighter
 one. To have a colour exactly, set `primary.main` and `primary.contrastText` in `TOKENS`.
 

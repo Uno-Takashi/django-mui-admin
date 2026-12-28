@@ -95,7 +95,7 @@ div.breadcrumbs {
   font-weight: 500;
   line-height: 1.75;
   letter-spacing: 0.02857em;
-  text-transform: uppercase;
+  text-transform: var(--capitals);
   text-decoration: none;
   color: var(--primary);
   white-space: nowrap;

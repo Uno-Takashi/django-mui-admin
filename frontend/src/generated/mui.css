@@ -34,7 +34,7 @@
   --mui-palette-warning-contrastText: rgba(0, 0, 0, 0.87);
   --mui-palette-info-main: #0288d1;
   --mui-palette-info-light: #03a9f4;
-  --mui-palette-info-dark: #01579b;
+  --mui-palette-info-dark: rgb(39, 153, 215);
   --mui-palette-info-contrastText: rgba(0, 0, 0, 0.87);
   --mui-palette-success-main: #2e7d32;
   --mui-palette-success-light: #4caf50;
@@ -95,11 +95,11 @@
   --mui-palette-primary-contrastText: rgba(0, 0, 0, 0.87);
   --mui-palette-secondary-main: #ce93d8;
   --mui-palette-secondary-light: #f3e5f5;
-  --mui-palette-secondary-dark: #ab47bc;
+  --mui-palette-secondary-dark: rgb(213, 163, 221);
   --mui-palette-secondary-contrastText: rgba(0, 0, 0, 0.87);
   --mui-palette-error-main: #f44336;
   --mui-palette-error-light: #e57373;
-  --mui-palette-error-dark: #d32f2f;
+  --mui-palette-error-dark: rgb(245, 95, 84);
   --mui-palette-error-contrastText: rgba(0, 0, 0, 0.87);
   --mui-palette-warning-main: #ffa726;
   --mui-palette-warning-light: #ffb74d;
@@ -189,7 +189,7 @@
 }
 
 /* Button */
-:where(:is(button, .button, input:is([type="submit"], [type="reset"], [type="button"])):not(.icon-button, .plain, [role], .brand, .datetimeshortcuts *, .selector-chooseall, .selector-clearall, .selector-chooser *, .calendarbox *, .clockbox *)) {
+:where(:is(button, .button, input:is([type="submit"], [type="reset"], [type="button"])):not(.icon-button, .plain, [role="menuitem"], [role="option"], [role="tab"], .brand, .datetimeshortcuts *, .selector-chooseall, .selector-clearall, .selector-chooser *, .calendarbox *, .clockbox *)) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -206,7 +206,7 @@
   font-weight: 500;
   line-height: 1.75;
   letter-spacing: 0.02857em;
-  text-transform: uppercase;
+  text-transform: var(--capitals);
   min-width: 64px;
   border-radius: var(--mui-shape-borderRadius);
   transition: background-color 250ms cubic-bezier(0.4, 0, 0.2, 1) 0ms,box-shadow 250ms cubic-bezier(0.4, 0, 0.2, 1) 0ms,border-color 250ms cubic-bezier(0.4, 0, 0.2, 1) 0ms,color 250ms cubic-bezier(0.4, 0, 0.2, 1) 0ms;
@@ -657,7 +657,7 @@
   font-size: 0.875rem;
   line-height: 1.25;
   letter-spacing: 0.02857em;
-  text-transform: uppercase;
+  text-transform: var(--capitals);
   max-width: 360px;
   min-width: 90px;
   position: relative;

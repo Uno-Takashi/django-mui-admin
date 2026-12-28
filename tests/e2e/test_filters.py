@@ -1,4 +1,5 @@
 import datetime
+import re
 
 import pytest
 from django.contrib import admin as django_admin
@@ -98,3 +99,16 @@ def test_a_filter_with_the_name_id(goto, shop, monkeypatch):
     page.locator("#filter_price_to").fill("5")
     apply(page)
     assert page.url.endswith("/shop/product/?price_to=5")
+
+
+def test_the_slider_after_going_back(goto, shop):
+    page = goto("shop/product/")
+    page.get_by_role("button", name="Filter").click()
+    low = page.get_by_label("From").first
+    low.fill("10")
+    filled = low.evaluate("(input) => input.style.getPropertyValue('--part')")
+    assert float(filled) > 0
+    goto()
+    page.go_back()
+    if low.input_value() == "10":  # Not every browser puts it back.
+        expect(low).to_have_attribute("style", re.compile(rf"--part: ?{re.escape(filled)}"))

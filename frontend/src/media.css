@@ -14,14 +14,14 @@
 
 @media (forced-colors: active) {
   :is(button, .button, input[type="submit"]):not(
-      .outlined, .text, .link, .plain, .icon-button, [role], .brand, .datetimeshortcuts *, :focus-visible
+      .outlined, .text, .link, .plain, .icon-button, [role="menuitem"], [role="option"], [role="tab"], .brand, .datetimeshortcuts *, :focus-visible
     ),
   :is(.chip, .card, .paper, .filter-panel, #changelist-form),
   :is(dialog, [popover], .select2-dropdown, .calendarbox, .clockbox) {
     outline: 1px solid ButtonBorder;
     outline-offset: -1px;
   }
-  .chart-legend-indicator {
+  :is(.chart-legend-indicator, .tracker-item) {
     forced-color-adjust: none;
   }
   #nav-sidebar a[aria-current="page"] {

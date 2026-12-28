@@ -49,7 +49,9 @@ def browser():
     # Playwright keeps an event loop in the thread of the tests, which Django takes for asynchronous code.
     os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "true"
     with sync_playwright() as playwright:
-        browser = getattr(playwright, os.environ.get("E2E_BROWSER", "chromium")).launch()
+        name = os.environ.get("E2E_BROWSER", "chromium")
+        # Letters without coloured edges, which depend on the layers of a page
+        browser = getattr(playwright, name).launch(args=["--disable-lcd-text"] if name == "chromium" else [])
         yield browser
         browser.close()
     del os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"]

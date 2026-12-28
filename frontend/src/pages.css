@@ -58,11 +58,6 @@
 .fieldset {
   padding-block-start: var(--space-2);
 }
-/* Choice between a password and none, for users */
-.messagelist.unusable-password {
-  margin: 0;
-  color: var(--warning);
-}
 body.outside #content {
   p {
     color: var(--muted-foreground);

@@ -117,10 +117,8 @@ UI's variables, such as `var(--mui-palette-primary-main)` or `var(--mui-palette-
 Material UI writes buttons and tabs in capitals. To have them as they are:
 
 ```css
-button,
-.button,
-[role="tab"] {
-  text-transform: none;
+:root {
+  --capitals: none;
 }
 ```
 

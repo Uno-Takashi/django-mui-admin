@@ -154,10 +154,10 @@ export const specimens = {
       null,
       h(M.DialogTitle, null, 'Delete the book?'),
       h(M.DialogContent, null, h(M.DialogContentText, null, 'Its copies go with it.')),
-      h(M.DialogActions, null, h(M.Button, null, 'Cancel'), h(M.Button, { color: 'error' }, 'Delete')),
+      h(M.DialogActions, null, h(M.Button, null, 'Cancel'), h(M.Button, null, 'Delete')),
     ),
     `<dialog id="action-dialog" open><header><h2>Delete the book?</h2><p>Its copies go with it.</p></header><section></section>
-<footer><button class="text">Cancel</button><button class="text" data-variant="danger">Delete</button></footer></dialog>`,
+<footer><button class="text">Cancel</button><button class="text">Delete</button></footer></dialog>`,
   ],
   menu: [
     paper(

@@ -130,3 +130,28 @@ def test_date_and_time_are_apart_on_phones(goto):
     date, time = (page.locator(f"#id_placed_{index}").bounding_box() for index in (0, 1))
     # The label of the time stands on the frame of its field.
     assert time["y"] - (date["y"] + date["height"]) >= 12
+
+
+def test_the_note_about_the_time_zone_stands_below_the_field(goto):
+    page = goto()
+    page.add_init_script("Date.prototype.getTimezoneOffset = () => -540")
+    goto("shop/order/add/")
+    field, note = (
+        page.locator(f".field-placed {part}").last.bounding_box()
+        for part in ("#id_placed_1", ".timezonewarning")
+    )
+    assert 0 <= note["y"] - (field["y"] + field["height"]) <= 8
+
+
+def test_the_button_for_a_new_password(goto, superuser):
+    """Django writes it as a link."""
+    page = goto(f"auth/user/{superuser.pk}/change/")
+    button = page.locator("a.button", has_text="Reset password")
+    expect(button).to_have_css("display", "inline-flex")
+    box = button.bounding_box()
+    button.hover()
+    page.mouse.down()
+    ripple = button.locator(".ripple")
+    expect(ripple).to_have_count(1)
+    assert ripple.evaluate("(element) => element.offsetParent.matches('.button')")
+    assert box["height"] >= 30
