@@ -3,6 +3,7 @@
 import pytest
 from axe_playwright_python.sync_playwright import Axe
 from example.shop import data
+from playwright.sync_api import expect
 
 from mui_admin.domain._palettes import PALETTES
 
@@ -66,6 +67,22 @@ def test_every_accent_is_readable(goto, library, configure, scheme, accent):
     page.locator("tbody .action-select").first.check()
     page.locator("tbody tr").first.hover()
     assert problems(page) == []
+
+
+def test_a_phone(goto, library, configure):
+    configure(SITE_SYMBOL="menu_book", SITE_HEADER="Bookshop")
+    page = goto()
+    page.set_viewport_size({"width": 390, "height": 800})
+    page.reload()
+    assert problems(page) == []
+    expect(page.get_by_role("button", name="Search")).to_be_visible()
+    expect(page.locator("#header").get_by_role("link", name="Bookshop")).to_be_visible()
+
+
+def test_an_open_autocomplete(goto, library):
+    page = goto(f"library/book/{library.pk}/change/")
+    page.locator("select[name=author] + .select2").click()
+    expect(page.locator(".select2-container--open input[type=search]")).to_have_accessible_name("Author")
 
 
 def test_login_page(watched, live_server, db):

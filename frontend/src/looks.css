@@ -54,6 +54,12 @@
   gap: var(--space-2);
   white-space: nowrap;
 
+  /* The name of a model may be longer than a phone is wide. */
+  &.button {
+    @media (width <= 30rem) {
+      white-space: normal;
+    }
+  }
   > .icon {
     font-size: 1.25rem;
   }
@@ -65,6 +71,15 @@
   }
   > .icon.end {
     margin-inline: 0 -0.25rem;
+  }
+}
+@media (width <= 30rem) {
+  :is(.object-tools, .submit-row, dialog footer) :is(button, .button, input[type="submit"]) {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  dialog footer {
+    flex-wrap: wrap;
   }
 }
 /* Two of the colours are too light for text on a page, and the first one is so under the pointer. */
@@ -183,13 +198,17 @@
   }
   > strong {
     flex: 1;
+    min-inline-size: 1px; /* With 0 it would share its line with the section. */
     font-weight: inherit;
     overflow-wrap: anywhere;
   }
   > section {
     flex-basis: 100%;
     padding-block-start: 0;
-    padding-inline-start: 2.125rem;
+
+    .icon ~ & {
+      padding-inline-start: 2.125rem; /* Below the text, not below the icon */
+    }
   }
   :is(a, .errorlist) {
     color: inherit;
@@ -210,7 +229,7 @@ kbd {
 
   > [popover] {
     position: fixed;
-    inset: auto;
+    inset: 0 auto auto 0;
     max-block-size: min(24rem, 70dvh);
     max-inline-size: min(24rem, calc(100vw - 1rem));
     min-inline-size: 7rem;

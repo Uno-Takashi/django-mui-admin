@@ -64,6 +64,18 @@ body {
   .icon-button {
     color: inherit;
   }
+  /* Links of a project in the blocks `branding` and `nav-global` */
+  :is(#branding, .header-tools) a:not(.button, [popover] *) {
+    color: inherit;
+  }
+  #site-name > a:not(.brand) {
+    font-size: 1.25rem;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  > #branding:has(+ .header-tools) .theme-menu {
+    display: none;
+  }
   /* A label on the colour of the bar */
   .chip:not([data-variant]) {
     color: inherit;
@@ -129,7 +141,13 @@ body {
       }
       > #sidebar {
         visibility: visible;
+        outline: none;
         translate: none;
+
+        /* Visible at once, because it gets the focus. */
+        html[data-ready] & {
+          transition: translate var(--transition);
+        }
       }
     }
   }
@@ -190,10 +208,14 @@ body {
     font-size: var(--text-small);
   }
 }
-/* On a phone the picture stands for the name. */
+/* On a phone the picture stands for the name, which remains for screen readers. */
 .brand-icon + .brand-text {
   @media (width <= 30rem) {
-    display: none;
+    position: absolute;
+    inline-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
@@ -201,9 +223,28 @@ body {
 .header-tools {
   display: flex;
   align-items: center;
-  flex-shrink: 0;
+  flex-grow: 1;
+  justify-content: end;
   gap: var(--space-1);
-  margin-inline: auto -0.5rem;
+  margin-inline-end: -0.5rem;
+
+  > * {
+    flex-shrink: 0;
+  }
+  > a {
+    white-space: nowrap;
+  }
+}
+/* Takes the room that is left, and on all but the smallest phones enough to be read. */
+#environment {
+  display: block;
+  flex: 1 0 auto;
+  inline-size: clamp(0px, 100vw - 20rem, 3.5rem);
+  max-inline-size: max-content;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.5rem;
+  white-space: nowrap;
 }
 #user-menu-trigger {
   padding: var(--space-1);
@@ -271,7 +312,14 @@ body {
     padding: 0;
     background: none !important;
 
-    > :is(span, kbd) {
+    /* The name remains for screen readers. */
+    > span {
+      position: absolute;
+      inline-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    > kbd {
       display: none;
     }
   }
@@ -311,6 +359,9 @@ body {
     display: flex;
     align-items: center;
     gap: var(--space-2);
+    min-block-size: 3rem;
+    padding-block: var(--space-2);
+    line-height: 1.25rem;
     overflow-wrap: anywhere;
 
     > a {
@@ -371,6 +422,9 @@ body {
     font-size: var(--text-small);
     line-height: 2rem;
   }
+}
+#nav-sidebar:has(.nav-filter-box) {
+  scroll-padding-block-start: 4.5rem;
 }
 .nav-filter-box {
   position: sticky;
@@ -601,11 +655,12 @@ a.card {
       flex: 1;
       min-inline-size: 0;
       overflow: hidden;
-      text-overflow: ellipsis;
+      overflow-wrap: anywhere;
 
       > a {
         color: var(--foreground);
         text-decoration: none;
+        outline-offset: -2px;
 
         &:hover {
           text-decoration: underline;
@@ -702,13 +757,15 @@ a.card {
     opacity: 0.4;
   }
 }
-.command-title {
+.command-title,
+.command-description {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .command-description {
   flex-shrink: 0;
+  max-inline-size: 50%;
   margin-inline-start: auto;
   padding-inline-start: var(--space-3);
   font-size: var(--text-small);

@@ -8,6 +8,8 @@
 html {
   -webkit-font-smoothing: antialiased;
   text-size-adjust: 100%;
+  /* The header and the buttons below a form would cover the field that gets the focus. The script measures them. */
+  scroll-padding-block: calc(var(--header-height) + var(--space-4)) calc(var(--form-footer, 4rem) + var(--space-4));
 }
 body {
   margin: 0;
@@ -35,6 +37,10 @@ table {
 }
 :where(b, strong) {
   font-weight: 500;
+}
+/* Editors have fonts of their own, which may not have this weight. */
+:where([contenteditable] :is(b, strong)) {
+  font-weight: bolder;
 }
 :where(a) {
   color: var(--primary);

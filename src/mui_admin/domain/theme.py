@@ -5,7 +5,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from .colors import WHITE, hexadecimal, shade
+from .colors import NUMBER, WHITE, hexadecimal, shade
 from .errors import ThemeError
 from .palette import dark_tokens, light_tokens, neutral_of, scale_of
 
@@ -17,7 +17,7 @@ _HEX_COLOR = re.compile(r"#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})\Z", re.IGNO
 _CHANNELS = re.compile(r"\d{1,3}[\s,]+\d{1,3}[\s,]+\d{1,3}\Z")
 _REFERENCE = re.compile(r"var\(--[a-z0-9-]+\)\Z", re.IGNORECASE)
 _NAME = re.compile(r"[a-z]+\Z", re.IGNORECASE)
-_LENGTH = re.compile(r"(?:0|\d*\.?\d+(?:px|rem|em))\Z")
+_LENGTH = re.compile(rf"(?:0|{NUMBER}(?:px|rem|em))\Z")
 
 COLORS = ("primary", "secondary", "error", "warning", "info", "success")
 PALETTE = "--mui-palette-"
@@ -72,6 +72,8 @@ def build_theme(
         for target, found in ((light, light_tokens(scale, page)), (dark, dark_tokens(scale))):
             target.update({f"{PALETTE}{name}-{part}": color for part, color in found.items()})
     single = tokens or {}
+    if unknown := sorted(set(single) - {"light", "dark"}):
+        raise ThemeError(f"TOKENS has the modes 'light' and 'dark', not {unknown[0]!r}.")
     return Theme(
         light={**light, **_clean_tokens(single.get("light"))},
         dark={**dark, **_clean_tokens(single.get("dark"))},

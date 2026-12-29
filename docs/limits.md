@@ -4,7 +4,7 @@ What is not included, and what to use instead.
 
 | Not included | Instead |
 |---|---|
-| Styles for other packages (`import_export`, `guardian`, `simple_history`, `reversion`, `hijack`, `constance`, `waffle`, `location_field`) | They work with the general styles as far as they use Django's templates. None of them was tested |
+| Styles for other packages | They work with the general styles as far as they use Django's templates. See [Other packages](#other-packages) |
 | Nested inlines | – |
 | Lists of other objects on a form | An inline, or a [section](lists.md#content-below-a-row) of the list |
 | Templates for django-crispy-forms | – |
@@ -17,6 +17,14 @@ What is not included, and what to use instead.
 
 The stylesheet contains only a [small set of layout classes](components.md#classes-for-the-arrangement). Browsers older
 than those in [Installation](installation.md#requirements) are not supported.
+
+## Other packages
+
+These were tried with the theme, without styles made for them: django-import-export, django-simple-history,
+django-reversion, django-guardian, django-allauth, django-admin-rangefilter, django-admin-sortable2, django-mptt,
+django-treebeard, django-ckeditor-5, django-tinymce, django-taggit, django-celery-beat, django-two-factor-auth, Django REST
+framework (tokens), django-modeltranslation, django-parler, django-polymorphic, django-constance, django-money,
+django-phonenumber-field, easy-thumbnails and django-debug-toolbar. The automatic tests do not include them.
 
 ## Differences from Material UI
 

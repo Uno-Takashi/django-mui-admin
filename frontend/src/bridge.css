@@ -33,8 +33,9 @@
   --button-hover-bg: var(--mui-palette-primary-dark);
   --default-button-bg: var(--primary);
   --default-button-hover-bg: var(--mui-palette-primary-dark);
-  --close-button-bg: var(--selected);
-  --close-button-hover-bg: var(--hover);
+  --secondary: var(--primary);
+  --close-button-bg: var(--mui-palette-grey-700);
+  --close-button-hover-bg: var(--mui-palette-grey-600);
   --delete-button-bg: var(--mui-palette-error-main);
   --delete-button-hover-bg: var(--mui-palette-error-dark);
   --object-tools-fg: var(--foreground);
@@ -108,6 +109,37 @@ div.breadcrumbs {
 }
 .deletelink:not(.button) {
   color: var(--danger);
+}
+/* Other packages load Django's `forms.css` again, which gives them another height. */
+.submit-row > :is(.closelink, .deletelink, .cancel-link) {
+  display: inline-flex !important;
+  block-size: auto !important;
+  padding: 5px 15px !important;
+  line-height: 1.75 !important;
+
+  &.button:not(.outlined) {
+    padding: 6px 16px !important;
+  }
+}
+/* django-parler has no text for it. */
+.parler-language-tabs .deletelink {
+  background: url("../img/delete.svg") center / 1rem no-repeat;
+}
+
+/* django-admin-rangefilter: the shortcuts stand below the fields, and each label above its field. */
+.admindatefilter {
+  .datetimeshortcuts {
+    position: static !important;
+    padding: 0 !important;
+  }
+  .datetime > span > label {
+    padding-block: 0 !important;
+  }
+}
+
+/* Rows of stacked inlines from templates without our own elements */
+.inline-related:not(:has(> .inline-fields)) > h3 {
+  margin-block-end: var(--space-4);
 }
 
 /* Forms on pages without own templates: password reset, other apps */

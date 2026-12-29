@@ -25,7 +25,7 @@ def action(
     extra_options: Mapping[str, Any] | None = None,
     post: bool = False,
 ) -> Callable:
-    """Describe an action. It also works for Django's own `actions`.
+    """Describe an action. It also works for Django's own `actions`, which know only the names of methods.
 
     `permissions` are names of `has_<name>_permission` methods or full permission names (`"shop.refund"`).
     They are checked when the action is shown and again when it is called. With `post=True` the button sends a
@@ -64,7 +64,7 @@ def _label(value: Any, label: Any) -> str:
 def _header(value: Any, _option: Any) -> str:
     """`[title, subtitle, initials, image]`, of which only the title is needed.
 
-    The image is `{"path": ..., "squared": ..., "borderless": ...}` and replaces the initials.
+    The image is `{"path": ..., "squared": ...}` and replaces the initials.
     """
     title, subtitle, *extras = [*value, None]
     image = next((extra for extra in extras if isinstance(extra, Mapping) and extra.get("path")), None)

@@ -1,7 +1,7 @@
 {% load i18n mui_admin %}
 <td class="row-tools">
   <div>
-    {% if cl.mui.draggable %}{% include "mui_admin/helpers/drag_handle.html" %}{% endif %}
+    {% if movable %}{% include "mui_admin/helpers/drag_handle.html" %}{% endif %}
     {% if cl.mui.sections %}<button type="button" class="icon-button small" data-row-sections="row-{{ row }}-sections" aria-controls="row-{{ row }}-sections" aria-expanded="false" aria-label="{% translate 'Details' %}: {{ object|object_text }}">{% icon "chevron_right" %}</button>{% endif %}
   </div>
 </td>

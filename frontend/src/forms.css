@@ -80,6 +80,10 @@ fieldset.module {
 .form-tabs > [role="tablist"] {
   margin-block-end: var(--space-6);
 }
+/* An address that opens a tab shows the tabs, too. */
+:is(.form-tabs, .fieldset-tabs) > [role="tabpanel"] {
+  scroll-margin-block-start: 4.5rem;
+}
 /* The name of a tab is the heading of its fieldset. */
 .fieldset-tabs {
   > [role="tablist"] {
@@ -173,7 +177,7 @@ fieldset.module {
     > .control > .related-widget-wrapper > select
   )
   > label:not(.checkbox-label),
-.datetime > div > label {
+.datetime > span > label {
   position: absolute;
   inset-block-start: -0.5rem;
   inset-inline-start: 0.5625rem;
@@ -189,6 +193,9 @@ fieldset.module {
   color: var(--muted-foreground);
   background: var(--Paper-overlay, none), var(--behind);
 
+  tbody > tr & {
+    background: linear-gradient(var(--row, transparent), var(--row, transparent)), var(--Paper-overlay, none), var(--behind);
+  }
   :focus-within > & {
     color: var(--ring);
   }
@@ -208,6 +215,14 @@ fieldset.module {
   overflow-wrap: anywhere;
   white-space: pre-line;
 
+  pre {
+    white-space: pre-wrap;
+  }
+  /* A column gets room for its longest word, so that no number breaks, but not for a long address. */
+  td & {
+    max-inline-size: 20rem;
+    overflow-wrap: break-word;
+  }
   .form-field > & {
     font-size: var(--text-large);
     line-height: 1.5;
@@ -225,11 +240,15 @@ fieldset.module {
 }
 select[multiple] {
   min-block-size: 8rem;
-  padding: var(--space-2) 0;
+  padding: var(--space-2) 0.5rem;
 
   > option {
-    padding: 0.25rem 0.875rem;
+    padding: 0.25rem 0.375rem;
     background: none;
+
+    &:checked {
+      background-color: var(--selected-primary);
+    }
   }
 }
 
@@ -258,7 +277,7 @@ form[data-compressed] {
       grid-template-columns: minmax(0, 14rem) minmax(0, 42rem);
       column-gap: var(--space-6);
 
-      > :is(label, .field-label) {
+      > :is(label, legend, .field-label) {
         position: static;
         max-inline-size: none;
         padding: 0.625rem 0 0;
@@ -266,6 +285,9 @@ form[data-compressed] {
         line-height: 1.43;
         white-space: normal;
         background: none;
+      }
+      > legend {
+        float: inline-start; /* Otherwise it is no part of the grid. */
       }
       > :not(label, legend, .field-label) {
         grid-column: 2;
@@ -300,7 +322,7 @@ form[data-compressed] {
   background-color: var(--background);
   border-block-start: 1px solid var(--border);
 
-  @media (width > 768px) {
+  @media screen and (width > 768px) {
     position: sticky;
     inset-block-end: 0;
     margin: 0 calc(var(--space-6) * -1) calc(var(--space-6) * -1);
@@ -316,9 +338,6 @@ form[data-compressed] {
 }
 
 /* Inlines */
-.inline-group {
-  scroll-margin-block-start: 5rem;
-}
 .inline-paginator {
   margin-block-start: var(--space-4);
 }
@@ -344,6 +363,7 @@ form[data-compressed] {
       align-items: center;
       gap: var(--space-1) var(--space-3);
       font-size: var(--text-normal);
+      overflow-wrap: anywhere;
 
       .inline_label {
         color: var(--muted-foreground);
@@ -438,8 +458,8 @@ form[data-compressed] {
     td {
       vertical-align: top;
     }
-    /* Without saved objects the first column is empty. */
-    &:not(:has(tr.has_original)) > table > * > tr > .original {
+    /* Without handles, titles and links the first column is empty. */
+    &:not(:has(.original > .drag-handle, .original > p > :not(.sr-only))) > table > * > tr > .original {
       inline-size: 1px;
       padding: 0;
 
@@ -450,6 +470,18 @@ form[data-compressed] {
     .control {
       min-inline-size: 8rem;
 
+      /* The table scrolls sideways instead of squeezing a field with buttons beside it, or the two lists. */
+      &:has(> .related-widget-wrapper > a) {
+        min-inline-size: 16rem;
+      }
+      &:has(.selector) {
+        min-inline-size: 15rem;
+      }
+      &:has(.selector:not(.stacked)) {
+        @media (width > 768px) {
+          min-inline-size: 36rem;
+        }
+      }
       &:has(> [type="checkbox"]) {
         min-inline-size: 0;
         padding-block-start: 0.625rem;
