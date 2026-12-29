@@ -79,6 +79,7 @@ class SubscriptionInline(NonrelatedTabularInline):
 ```
 
 `save_new_instance` connects a new object. It is saved afterwards. `NonrelatedStackedInline` is the other form.
+Limit `get_form_queryset` with filters. A slice limits only what is shown, not what can be changed.
 
 ## Widgets
 

@@ -12,6 +12,7 @@ from django.core.exceptions import FieldDoesNotExist, ValidationError
 from django.core.paginator import Page, Paginator
 from django.core.validators import MinValueValidator
 from django.db.models import Model, QuerySet
+from django.db.models.expressions import DatabaseDefault
 from django.forms.formsets import DEFAULT_MAX_NUM
 from django.http import HttpRequest
 
@@ -60,13 +61,15 @@ class PaginatedFormSetMixin:
     def get_queryset(self) -> QuerySet:
         if not hasattr(self, "_page_queryset"):
             queryset = self._ordered_queryset()
-            if self.is_bound and queryset.query.combinator:  # Django cannot filter it.
-                self._page_queryset = queryset
-            elif self.is_bound:
+            if self.is_bound:
                 # Exactly the rows of the submitted page, even if others came or went since.
-                queryset = queryset.all()
-                queryset.query.clear_limits()
-                self._page_queryset = queryset.filter(pk__in=self._posted_keys())
+                keys = self._posted_keys()
+                if queryset.query.combinator:  # Django cannot filter it.
+                    self._page_queryset = [obj for obj in queryset if obj.pk in keys]
+                else:
+                    queryset = queryset.all()
+                    queryset.query.clear_limits()
+                    self._page_queryset = queryset.filter(pk__in=keys)
             else:
                 start = (self.page.number - 1) * self.per_page
                 self._page_queryset = queryset[start : start + self.per_page]
@@ -113,13 +116,16 @@ class OrderedFormSetMixin:
 
     def _first(self, obj: Model) -> Any:
         """The default of the field, or the smallest number from 0 that it takes."""
-        value = getattr(obj, self.ordering_field)
-        value = getattr(getattr(value, "expression", value), "value", value)  # Of `db_default`
-        if value is not None and not hasattr(value, "resolve_expression"):
-            return value
         field = self.model._meta.get_field(self.ordering_field)
-        least = [check.limit_value for check in field.validators if isinstance(check, MinValueValidator)]
-        return field.to_python(max([0, *(limit() if callable(limit) else limit for limit in least)]))
+        value = getattr(obj, field.name)
+        if value is None:
+            value = field.get_default()
+        if isinstance(value, DatabaseDefault):
+            value = getattr(value.expression, "value", None)
+        if value is None:
+            least = [check.limit_value for check in field.validators if isinstance(check, MinValueValidator)]
+            value = max([0, *(limit() if callable(limit) else limit for limit in least)])
+        return field.to_python(value)
 
     def _after(self, position: Any) -> Any:
         field = self.model._meta.get_field(self.ordering_field)

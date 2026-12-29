@@ -10,7 +10,7 @@ from django.contrib import admin as django_admin
 from django.contrib.auth.models import Permission
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
-from django.db.models import Value
+from django.db.models import NOT_PROVIDED, Value
 from django.db.models.expressions import DatabaseDefault
 from django.test import RequestFactory
 from django.utils.timezone import make_aware
@@ -212,6 +212,11 @@ def field(monkeypatch):
         if "default" in values:
             monkeypatch.setattr(found, "default", values["default"])
             monkeypatch.setitem(found.__dict__, "_get_default", lambda: values["default"])
+        if "db_default" in values:
+            monkeypatch.setattr(found, "default", NOT_PROVIDED)
+            monkeypatch.setattr(found, "db_default", values["db_default"])
+            default = DatabaseDefault(values["db_default"], found)
+            monkeypatch.setitem(found.__dict__, "_get_default", lambda: default)
         if "validators" in values:
             monkeypatch.setitem(found.__dict__, "validators", values["validators"])
         monkeypatch.setattr(found, "blank", values.get("blank", found.blank))
@@ -244,18 +249,25 @@ def test_the_first_rows_of_an_object(admin, order, order_url, option, field, nam
     assert list(order.lines.order_by("pk").values_list(name, flat=True)) == expected
 
 
-@pytest.mark.skipif(VERSION < (6, 1), reason="Django cannot show such a field")
-@pytest.mark.parametrize(("default", "expected"), [(Value(5), [5, 6]), (Value(2) + Value(3), [0, 1])])
+DATABASE_DEFAULTS = [(Value(5), [5, 6]), (Value("5"), [5, 6]), (Value(2) + Value(3), [0, 1])]
+
+
+@pytest.mark.parametrize("is_shown_only", [False, True])
+@pytest.mark.parametrize(("default", "expected"), DATABASE_DEFAULTS)
 def test_the_first_rows_with_a_default_of_the_database(
-    admin, order, order_url, option, field, default, expected
+    admin, order, order_url, option, field, default, expected, is_shown_only
 ):
-    field(OrderLine, "position", default=DatabaseDefault(default))
+    if is_shown_only and VERSION < (6, 1):
+        pytest.skip("Django cannot show such a field")
+    field(OrderLine, "position", db_default=default, blank=True)
     fields = ["product", "quantity", "price", "position"]
-    option(shop.OrderLineInline, ordering_field="position", fields=fields, readonly_fields=["position"])
+    option(shop.OrderLineInline, ordering_field="position", fields=fields)
+    option(shop.OrderLineInline, readonly_fields=["position"] if is_shown_only else [])
     order.lines.all().delete()
     data = form_data(admin.get(order_url)) | {"lines-TOTAL_FORMS": "2"}
     for row in ("lines-0", "lines-1"):
         data |= {f"{row}-product": Product.objects.first().pk, f"{row}-quantity": "1", f"{row}-price": "0"}
+        data[f"{row}-position"] = ""
     assert admin.post(order_url, data).status_code == 302
     assert list(order.lines.order_by("pk").values_list("position", flat=True)) == expected
 
@@ -511,6 +523,20 @@ def test_a_row_that_has_left_the_part_since(admin, customer, subscriptions, cust
     Subscription.objects.create(email=customer.email, newsletter="Later", since="2026-02-01")
     assert admin.post(customer_url, data).status_code == 302
     assert "Books" in Subscription.objects.filter(email=customer.email).values_list("newsletter", flat=True)
+
+
+def test_the_titles_of_combined_querysets_after_a_mistake(
+    admin, customer, subscriptions, customer_url, option
+):
+    option(shop.SubscriptionInline, get_form_queryset=lambda self, customer: both_of(customer), per_page=1)
+    address = f"{customer_url}?shop-subscription-page=2"
+    page = admin.post(address, form_data(admin.get(address), name=""))
+    (inline,) = [
+        inline for inline in page.context["inline_admin_formsets"] if inline.formset.model is Subscription
+    ]
+    shown = [(row.original, row.form.instance) for row in inline if row.original]
+    assert shown
+    assert all(original == instance for original, instance in shown)
 
 
 def test_a_new_row_beside_combined_querysets(admin, order, order_url, option):
